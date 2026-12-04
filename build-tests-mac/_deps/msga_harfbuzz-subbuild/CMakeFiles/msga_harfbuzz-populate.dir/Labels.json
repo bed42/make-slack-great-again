@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/CMakeFiles/msga_harfbuzz-populate"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/CMakeFiles/msga_harfbuzz-populate.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/CMakeFiles/msga_harfbuzz-populate-complete.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-build.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-configure.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-download.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-install.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-mkdir.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-patch.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-test.rule"
+		},
+		{
+			"file" : "/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-update.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"msga_harfbuzz-populate"
+		],
+		"name" : "msga_harfbuzz-populate"
+	}
+}

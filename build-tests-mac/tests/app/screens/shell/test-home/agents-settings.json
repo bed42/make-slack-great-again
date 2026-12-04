@@ -1,0 +1,77 @@
+{
+  "window": {
+    "width": 1200,
+    "height": 800,
+    "maximized": false
+  },
+  "theme": "system",
+  "useTray": true,
+  "showRail": true,
+  "use24h": false,
+  "threadsInline": false,
+  "linkPreviews": true,
+  "ctrlEnterSends": false,
+  "spellCheck": false,
+  "markdownFormatting": false,
+  "smileyToEmoji": true,
+  "showAgentsApps": true,
+  "externalSection": true,
+  "unreadsOnly": false,
+  "directAndExternalFirst": false,
+  "unreadsOnlyAppliesToCustomSections": false,
+  "unreadsOnlyAppliesToStarred": false,
+  "animateEmoji": true,
+  "animateMedia": true,
+  "customTrayIcon": false,
+  "notifications": true,
+  "notifyHuddles": true,
+  "boldMentionsOnly": true,
+  "notifySound": true,
+  "notifyPopups": true,
+  "notifyOnceUntilRead": false,
+  "notifyKeepInPlace": false,
+  "voiceCleanup": true,
+  "autoUpdates": true,
+  "minimizeToTray": false,
+  "slackSession": true,
+  "trayMonochrome": true,
+  "threadWidth": 360,
+  "paletteLight": 0,
+  "paletteDark": 1,
+  "fontSize": 1,
+  "fontPercent": 100,
+  "relevantDays": 14,
+  "names": 0,
+  "quickReactions": 0,
+  "notifyLevel": 0,
+  "badgeLevel": 1,
+  "cacheLimitMb": 250,
+  "presence": 0,
+  "emojiSkinTone": 0,
+  "language": "system",
+  "soundId": "bundled:notify",
+  "claudeLastDir": "/w",
+  "customTheme": {
+    "primary": "#3f0e40",
+    "highlight1": "#3f0e40",
+    "highlight2": "#2bac76",
+    "important": "#cd2553",
+    "brightness": 6,
+    "sidebarInverted": true,
+    "gradient": true,
+    "pins": {}
+  },
+  "claudeRecentDirs": [
+    {
+      "path": "/w",
+      "usedAt": 7
+    }
+  ],
+  "claudeTeammateDirs": [
+    {
+      "role": "copy",
+      "dir": "/docs"
+    }
+  ],
+  "ai": []
+}

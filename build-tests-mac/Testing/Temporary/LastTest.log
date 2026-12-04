@@ -1,0 +1,103 @@
+Start testing: Dec 04 14:14 AEDT
+----------------------------------------------------------
+2/139 Testing: msga_net_tests
+2/139 Test: msga_net_tests
+Command: "/Users/bed/source/make-slack-great-again/build-tests-mac/tests/net/msga_net_tests"
+Directory: /Users/bed/source/make-slack-great-again/build-tests-mac/tests/net
+"msga_net_tests" start time: Dec 04 14:14 AEDT
+Output:
+----------------------------------------------------------
+  no test server (python3 missing? set NET_TEST_URL)
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:568: FAILED: !srv.base.empty()
+FAIL http: content-length body
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:578: FAILED: !srv.base.empty()
+FAIL http: chunked with trailers
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:593: FAILED: !srv.base.empty()
+FAIL http: body until close
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:600: FAILED: !srv.base.empty()
+FAIL http: big body
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:612: FAILED: !srv.base.empty()
+FAIL http: download progress — throttled, in order, never after done
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:669: FAILED: !srv.base.empty()
+FAIL http: a handler hears a 2xx body as it comes, on the worker; other answers fill body
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:742: FAILED: !srv.base.empty()
+FAIL http: HEAD and 204 have no body
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:759: FAILED: !srv.base.empty()
+FAIL http: status codes are answers
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:768: FAILED: !srv.base.empty()
+FAIL http: POST echo
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:789: FAILED: !srv.base.empty()
+FAIL http: request headers arrive, no Accept-Encoding
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:800: FAILED: !srv.base.empty()
+FAIL http: a default User-Agent on every OS
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:806: FAILED: !srv.base.empty()
+FAIL http: repeated headers keep order
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:829: FAILED: !srv.base.empty()
+FAIL http: keep-alive reuses the connection
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:840: FAILED: !srv.base.empty()
+FAIL http: Connection: close is honoured
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:848: FAILED: !srv.base.empty()
+FAIL http: a dropped kept-alive connection is retried
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:858: FAILED: !srv.base.empty()
+FAIL http: a POST that got no answer is not re-sent
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:878: FAILED: !srv.base.empty()
+FAIL http: concurrent requests
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:893: FAILED: !srv.base.empty()
+FAIL redirect: cookies carry over the chain
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:904: FAILED: !srv.base.empty()
+FAIL redirect: Authorization only to the same host
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:917: FAILED: !srv.base.empty()
+FAIL redirect: limits and POST to GET
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:940: FAILED: !srv.base.empty()
+FAIL redirect: a 307 sends the POST body again
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:978: FAILED: !srv.base.empty()
+FAIL error: timeout
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:991: FAILED: !srv.base.empty()
+FAIL error: cancel — no callback, prompt
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1015: FAILED: !srv.base.empty()
+FAIL error: cancel — a queued request is never sent
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1041: FAILED: !srv.base.empty()
+FAIL error: cancel wakes a blocked exchange at once
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1071: FAILED: !srv.base.empty()
+FAIL error: cancel frees the connection for the next request
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1111: FAILED: !srv.base.empty()
+FAIL error: timeout covers a body that keeps coming
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1139: FAILED: !srv.base.empty()
+FAIL client: idle workers end; the next request starts one
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1168: FAILED: !srv.base.empty()
+FAIL error: Client destroyed with requests in flight
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1189: FAILED: !srv.base.empty()
+FAIL tls: local server, hostname checked
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1332: FAILED: !srv.base.empty()
+FAIL ws: text and binary echo
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1349: FAILED: !srv.base.empty()
+FAIL ws: upgrade carries the caller's headers
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1359: FAILED: !srv.base.empty()
+FAIL ws: server ping, fragmented message
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1371: FAILED: !srv.base.empty()
+FAIL ws: client pings go out in order with the messages; pongs stay silent
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1399: FAILED: !srv.base.empty()
+FAIL ws: server closes with a code
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1411: FAILED: !srv.base.empty()
+FAIL ws: client close handshake
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1422: FAILED: !srv.base.empty()
+FAIL ws: reopen after close
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1435: FAILED: !srv.base.empty()
+FAIL ws: destroyed while open or connecting — prompt, no callback
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1465: FAILED: !srv.base.empty()
+FAIL ws: failures before open
+  /Users/bed/source/make-slack-great-again/tests/net/test_net.cpp:1492: FAILED: !srv.base.empty()
+FAIL ws: wss to the local TLS server
+  skip: live (MSGA_NET_LIVE is not 1)
+  skip: live (MSGA_NET_LIVE is not 1)
+  skip: live (MSGA_NET_LIVE is not 1)
+55 cases, 40 failed, 40 failed checks
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Failed.
+"msga_net_tests" end time: Dec 04 14:14 AEDT
+"msga_net_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 04 14:14 AEDT

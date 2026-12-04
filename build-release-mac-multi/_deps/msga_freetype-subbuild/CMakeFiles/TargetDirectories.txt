@@ -1,0 +1,3 @@
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/msga_freetype-populate.dir
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/edit_cache.dir
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/rebuild_cache.dir

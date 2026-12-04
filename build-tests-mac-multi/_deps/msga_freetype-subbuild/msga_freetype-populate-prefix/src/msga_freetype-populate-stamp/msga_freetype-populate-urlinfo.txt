@@ -1,0 +1,12 @@
+# This is a generated file and its contents are an internal implementation detail.
+# The download step will be re-executed if anything in this file changes.
+# No other meaning or use of this file is supported.
+
+method=url
+command=/opt/homebrew/bin/cmake;-DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE;-P;/Users/bed/source/make-slack-great-again/build-tests-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/download-msga_freetype-populate.cmake;COMMAND;/opt/homebrew/bin/cmake;-DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE;-P;/Users/bed/source/make-slack-great-again/build-tests-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/verify-msga_freetype-populate.cmake;COMMAND;/opt/homebrew/bin/cmake;-DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE;-P;/Users/bed/source/make-slack-great-again/build-tests-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/extract-msga_freetype-populate.cmake
+source_dir=/Users/bed/source/make-slack-great-again/build-tests-mac-multi/_deps/msga_freetype-src
+work_dir=/Users/bed/source/make-slack-great-again/build-tests-mac-multi/_deps
+url(s)=https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz
+hash=SHA256=36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
+      no_extract=
+

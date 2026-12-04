@@ -1,0 +1,24 @@
+{
+	"InstallScripts" : 
+	[
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/prim/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/plat/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/base/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/net/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/gfx/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/text/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/ui/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/claude/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/mattermost/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/llm/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/spell/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/screens/common/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/screens/messages/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/screens/settings/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/screens/shell/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/app/legacy/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

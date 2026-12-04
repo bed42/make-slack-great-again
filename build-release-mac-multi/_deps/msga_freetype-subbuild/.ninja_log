@@ -1,0 +1,21 @@
+# ninja log v7
+0	19	1796354325791584689	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-mkdir	9b2669d39f845e2c
+0	19	1796354325791584689	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-mkdir	9b2669d39f845e2c
+19	4704	1796354330475811605	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-download	857f92f789c3d3b2
+19	4704	1796354330475811605	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-download	857f92f789c3d3b2
+4704	4722	1796354330493916105	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-update	c2ce3e3d1750ff6c
+4704	4722	1796354330493916105	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-update	c2ce3e3d1750ff6c
+4722	4740	1796354330512607895	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-patch	2c1159f849915b84
+4722	4740	1796354330512607895	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-patch	2c1159f849915b84
+4740	4757	1796354330529913483	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-configure	8aebf105d51f14db
+4740	4757	1796354330529913483	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-configure	8aebf105d51f14db
+4757	4774	1796354330546306241	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-build	5ca2a638a8635553
+4757	4774	1796354330546306241	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-build	5ca2a638a8635553
+4774	4789	1796354330561744129	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-install	21b2e5c304cb2baa
+4774	4789	1796354330561744129	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-install	21b2e5c304cb2baa
+4789	4806	1796354330578346136	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-test	7396f0775ab6933
+4789	4806	1796354330578346136	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-test	7396f0775ab6933
+4806	4830	1796354330602704817	CMakeFiles/msga_freetype-populate-complete	bdb5630bf308e14a
+4806	4830	1796354330602704817	msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-done	bdb5630bf308e14a
+4806	4830	1796354330602704817	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/msga_freetype-populate-complete	bdb5630bf308e14a
+4806	4830	1796354330602704817	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-done	bdb5630bf308e14a

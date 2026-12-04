@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/_deps/msga_freetype-subbuild/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

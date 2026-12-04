@@ -1,0 +1,38 @@
+{
+	"InstallScripts" : 
+	[
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/prim/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/plat/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/base/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/net/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/gfx/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/text/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/ui/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/claude/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/llm/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/spell/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/screens/common/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/screens/messages/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/screens/settings/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/screens/shell/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/app/legacy/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/base/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/net/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/gfx/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/text/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/ui/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/core/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/claude/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/llm/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/spell/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/legacy/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/screens/messages/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/screens/settings/cmake_install.cmake",
+		"/Users/bed/source/make-slack-great-again/build-tests-mac/tests/app/screens/shell/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

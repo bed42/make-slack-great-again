@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

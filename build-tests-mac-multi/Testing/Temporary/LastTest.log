@@ -1,0 +1,47 @@
+Start testing: Dec 04 14:56 AEDT
+----------------------------------------------------------
+107/140 Testing: mattermost_convert
+107/140 Test: mattermost_convert
+Command: "/Users/bed/source/make-slack-great-again/build-tests-mac-multi/tests/app/msga_app_tests" "test_mattermost"
+Directory: /Users/bed/source/make-slack-great-again/build-tests-mac-multi/tests/app/mattermost
+"mattermost_convert" start time: Dec 04 14:56 AEDT
+Output:
+----------------------------------------------------------
+14:56:51.208 I mattermost: GET /users/me/status: http_404
+14:56:51.208 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.209 I mattermost: socket closed (0 handshake: status 404)
+14:56:51.211 I cache: /tmp/msga-test-home-xpIY3t/plat-headless/cache/msga/MSGA/workspaces/mattermost_T1: 3 conversations, 3 users from the cache
+14:56:51.215 I mattermost: GET /users/me/status: http_404
+14:56:51.215 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.219 I cache: /tmp/msga-test-home-xpIY3t/plat-headless/cache/msga/MSGA/workspaces/mattermost_T1: 3 conversations, 3 users from the cache
+14:56:51.221 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.221 I mattermost: socket closed (0 handshake: status 404)
+14:56:51.221 I mattermost: GET /users/me/status: http_404
+14:56:51.227 I mattermost: GET /users/me/status: http_404
+14:56:51.227 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.227 I mattermost: socket closed (0 handshake: status 404)
+14:56:51.231 I cache: /tmp/msga-test-home-xpIY3t/plat-headless/cache/msga/MSGA/workspaces/mattermost_T1: 3 conversations, 3 users from the cache
+14:56:51.232 I mattermost: GET /users/me/status: http_404
+14:56:51.232 I mattermost: socket closed (0 handshake: status 404)
+14:56:51.233 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.236 I cache: /tmp/msga-test-home-xpIY3t/plat-headless/cache/msga/MSGA/workspaces/mattermost_T1: 3 conversations, 3 users from the cache
+14:56:51.237 I mattermost: GET /users/me/status: http_404
+14:56:51.237 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.237 I mattermost: socket closed (0 handshake: status 404)
+14:56:51.243 I mattermost: GET /users/me/status: http_404
+14:56:51.243 I mattermost: GET /teams/T1/commands/autocomplete: http_404
+14:56:51.243 I mattermost: socket closed (0 handshake: status 404)
+14:56:51.246 I cache: /tmp/msga-test-home-xpIY3t/plat-headless/cache/msga/MSGA/workspaces/mattermost_T1: 3 conversations, 3 users from the cache
+17 cases, 0 failed, 0 failed checks
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"mattermost_convert" end time: Dec 04 14:56 AEDT
+"mattermost_convert" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 04 14:56 AEDT
+
+mattermost =   0.19 sec*proc
+

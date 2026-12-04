@@ -1,0 +1,21 @@
+# ninja log v7
+0	20	1796354330700117372	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-mkdir	4c8c435221e4dc8e
+0	20	1796354330700117372	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-mkdir	4c8c435221e4dc8e
+20	1717	1796354332397891709	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-download	30b726d44bb1298c
+20	1717	1796354332397891709	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-download	30b726d44bb1298c
+1717	1735	1796354332415517253	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-update	87a615c7f1a8daf1
+1717	1735	1796354332415517253	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-update	87a615c7f1a8daf1
+1735	1753	1796354332433399922	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-patch	31933edc8a129e5c
+1735	1753	1796354332433399922	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-patch	31933edc8a129e5c
+1753	1770	1796354332450664718	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-configure	e62e8b3fec6c293d
+1753	1770	1796354332450664718	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-configure	e62e8b3fec6c293d
+1770	1786	1796354332467013393	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-build	da92c37c89fda435
+1770	1786	1796354332467013393	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-build	da92c37c89fda435
+1786	1803	1796354332483703776	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-install	699fdf389365033c
+1786	1803	1796354332483703776	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-install	699fdf389365033c
+1803	1820	1796354332501043822	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-test	23a79ec815528b5e
+1803	1820	1796354332501043822	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-test	23a79ec815528b5e
+1820	1844	1796354332524334757	CMakeFiles/msga_harfbuzz-populate-complete	ce8a18ae671964a7
+1820	1844	1796354332524334757	msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-done	ce8a18ae671964a7
+1820	1844	1796354332524334757	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/CMakeFiles/msga_harfbuzz-populate-complete	ce8a18ae671964a7
+1820	1844	1796354332524334757	/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_harfbuzz-subbuild/msga_harfbuzz-populate-prefix/src/msga_harfbuzz-populate-stamp/msga_harfbuzz-populate-done	ce8a18ae671964a7

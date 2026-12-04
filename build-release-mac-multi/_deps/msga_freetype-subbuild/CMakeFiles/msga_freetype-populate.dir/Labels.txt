@@ -1,0 +1,14 @@
+# Target labels
+ msga_freetype-populate
+# Source files and their labels
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/msga_freetype-populate
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/msga_freetype-populate.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/CMakeFiles/msga_freetype-populate-complete.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-build.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-configure.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-download.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-install.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-mkdir.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-patch.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-test.rule
+/Users/bed/source/make-slack-great-again/build-release-mac-multi/_deps/msga_freetype-subbuild/msga_freetype-populate-prefix/src/msga_freetype-populate-stamp/msga_freetype-populate-update.rule
