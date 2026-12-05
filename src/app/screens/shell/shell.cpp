@@ -3497,6 +3497,7 @@ void Shell::handleAppEvent(const plat::Event &e) {
         }
         break;
     case T::NotificationFailed:
+        LOG_WARN("notify", "id=%llu failed: %s", (unsigned long long)e.id, e.text.c_str());
         if (e.id && e.id == _sampleNotification && _sampleResult)
             _sampleResult(i18n::arg(tr("Notification status: %1"), e.text));
         break;
@@ -3504,6 +3505,7 @@ void Shell::handleAppEvent(const plat::Event &e) {
         activateNotification(e.id, e.action, e.activationToken);
         break;
     case T::NotificationClosed:
+        LOG_INFO("notify", "id=%llu closed", (unsigned long long)e.id);
         if (_notified.erase(e.id))
             saveNotifiedSoon();
         break;

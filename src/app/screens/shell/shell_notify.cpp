@@ -6,6 +6,7 @@
 #include "app/screens/common/message_rules.h"
 #include "app/screens/common/message_text.h"
 #include "base/i18n.h"
+#include "base/log.h"
 #include "base/str.h"
 #include "base/time.h"
 #include "base/utf8.h"
@@ -84,6 +85,19 @@ std::string senderName(const model::Store &st, const model::Message &m) {
     return personName(st, m.user);
 }
 
+// "#name root=… ts=…" for the notify log: where a message is, never what
+// it says.
+std::string where(const model::Conversation &c, model::Ts root, model::Ts ts) {
+    return str::concat(
+        {c.isDirect() ? "dm:" : "#",
+         c.name.empty() ? c.id : c.name,
+         " root=",
+         std::to_string(root),
+         " ts=",
+         std::to_string(ts)}
+    );
+}
+
 // A user id's prefix only (U…, W… on Enterprise Grid), not its full shape.
 bool hasUserIdPrefix(std::string_view id) {
     return id.size() > 1 && (id[0] == 'U' || id[0] == 'W');
@@ -146,6 +160,7 @@ void Shell::postNotification(plat::Notification n, std::vector<std::string> pics
     // Pop-ups off: the sound alone, nothing shown, nothing to click or
     // take back later.
     if (!_settings.notifyPopups) {
+        LOG_INFO("notify", "sound only (pop-ups off in Settings)");
         if (_settings.notifySound)
             sounds::play(_ctx.app.platform(), _settings.soundId);
         return;
@@ -160,8 +175,24 @@ void Shell::postNotification(plat::Notification n, std::vector<std::string> pics
         [this, n = std::move(n), where = std::move(where)](plat::Image img) mutable {
             n.image = std::move(img);
             if (const uint64_t id = post(n)) {
+                LOG_INFO(
+                    "notify",
+                    "posted id=%llu conv=%s root=%lld ts=%lld",
+                    (unsigned long long)id,
+                    where.convId.c_str(),
+                    (long long)where.root,
+                    (long long)where.ts
+                );
                 _notified[id] = std::move(where);
                 saveNotifiedSoon();
+            } else {
+                LOG_WARN(
+                    "notify",
+                    "not posted (no notifier, or it refused): conv=%s ts=%lld; sound %s",
+                    where.convId.c_str(),
+                    (long long)where.ts,
+                    _settings.notifySound ? "plays" : "off"
+                );
             }
             if (_settings.notifySound)
                 sounds::play(_ctx.app.platform(), _settings.soundId);
@@ -205,8 +236,15 @@ void Shell::maybeNotify(
         return;
     if (model::tsSecs(m.ts) < be.nowSecs() - kMaxNotifyAgeSecs)
         return; // too old: a backfill, not news
-    if (!_settings.notifications || st.workspaceMuted)
+    if (!_settings.notifications || st.workspaceMuted) {
+        LOG_INFO(
+            "notify",
+            "skip %s: %s",
+            where(st.conversation(conv), m.isReply() ? m.threadTs : 0, m.ts).c_str(),
+            st.workspaceMuted ? "workspace muted" : "notifications off in Settings"
+        );
         return;
+    }
     if ((st.me != kNoUser && m.user == st.me) || m.pending)
         return;
     // Huddles notify on their own; an agent's mid-task updates (tool calls,
@@ -214,19 +252,26 @@ void Shell::maybeNotify(
     if (m.isHuddle() || m.subtype() == "progress")
         return;
     // On screen: this workspace, this conversation, the window focused.
+    const model::Conversation &c    = st.conversation(conv);
+    const Ts                   root = m.isReply() ? m.threadTs : 0;
+    const auto skip = [&](const char *why) {
+        LOG_INFO("notify", "skip %s: %s", where(c, root, m.ts).c_str(), why);
+    };
     if (&st == &_ctx.store() && _signedIn && reading() && conv == _current)
-        return;
-    const model::Conversation &c = st.conversation(conv);
-    if (!c.member || effectiveLevel(c) == model::NotifyLevel::Nothing)
-        return;
-    const Ts   root    = m.isReply() ? m.threadTs : 0;
+        return skip(root ? "a reply in the open conversation, window focused"
+                         : "the open conversation, window focused");
+    if (!c.member)
+        return skip("not a member");
+    if (effectiveLevel(c) == model::NotifyLevel::Nothing)
+        return skip("conversation muted / set to nothing");
     const bool mention = st.mentionsMe(m.text);
     if (root && st.threadMuted(conv, root) && !mention)
-        return;
+        return skip("thread muted");
     const bool followed  = root && be.threadFollowed(conv, root);
     const bool important = c.isDirect() || mention || followed;
     if (effectiveLevel(c) != model::NotifyLevel::All && !important)
-        return;
+        return skip(root ? "mentions-only level; reply not a mention, thread not seen as followed"
+                         : "mentions-only level; not a mention");
 
     // Once until read: the first message alerts, the rest wait for the
     // read. Claimed before the names resolve, so a burst that defers
@@ -241,7 +286,7 @@ void Shell::maybeNotify(
             const bool read  = !root && c.lastRead >= it->second.ts;
             const bool stale = now - it->second.at >= kNotifyOnceExpirySecs;
             if (!read && !stale)
-                return;
+                return skip("once until read: an earlier one is still unread");
             _alertedUnread.erase(it);
             it = _alertedUnread.end();
         }
@@ -328,6 +373,15 @@ void Shell::withdrawRead(const model::Store &st, const std::string &key, const m
         return;
     plat::App &pa = _ctx.app.platform();
     for (const uint64_t id : gone) {
+        const Notified &n = _notified[id];
+        LOG_INFO(
+            "notify",
+            "withdraw id=%llu %s: read up to %lld, %llds after posting",
+            (unsigned long long)id,
+            where(c, n.root, n.ts).c_str(),
+            (long long)upTo,
+            (long long)(base::nowSecs() - n.postedAt)
+        );
         pa.withdrawNotification(id);
         _notified.erase(id);
     }
