@@ -740,14 +740,14 @@ void SettingsDialog::buildSystem() {
 
     // The tray is the menu bar's status item on macOS, so it says so there.
 #ifdef __APPLE__
-    heading(_content, "macOS");
+    heading(_content, tr("Menu bar"));
 #else
     heading(_content, tr("Window"));
 #endif
     {
         auto *g = group(_content);
 #ifdef __APPLE__
-        auto *useTray = check(g, tr("Keep msga in the menubar"), &_s.useTray, false);
+        auto *useTray = check(g, tr("Keep msga in the menu bar"), &_s.useTray, false);
 #else
         auto *useTray = check(g, tr("Use tray"), &_s.useTray, false);
 #endif

@@ -1568,10 +1568,6 @@ void Shell::buildTitleBar(View *parent) {
     };
 }
 
-// The native chrome (macOS's title-bar rim and
-// traffic lights) dark when the content surface is, whatever the system's
-// own appearance — a dark theme on a light-mode Mac would otherwise get a
-// bright rim along the top edge. Custom palettes included.
 // What is shown in the message list and the thread panel, built again: the
 // rows bake the time format, link previews and their text sizes in.
 void Shell::rebuildMessageViews() {
@@ -1607,6 +1603,10 @@ void Shell::styleChanged() {
     });
 }
 
+// The native chrome (macOS's title-bar rim and
+// traffic lights) dark when the content surface is, whatever the system's
+// own appearance — a dark theme on a light-mode Mac would otherwise get a
+// bright rim along the top edge. Custom palettes included.
 void Shell::syncChrome() {
     const auto dark = [](Color c) {
         const int r = int((c >> 16) & 0xff), g = int((c >> 8) & 0xff), b = int(c & 0xff);
@@ -4281,12 +4281,29 @@ void Shell::rebuildMenuBar() {
 #ifdef MSGA_SELF_UPDATE
     if (_updater)
         help.children.push_back(
-            {K::Action, kAppMenuCheckUpdates, str::concat({tr("Check for updates"), "\xE2\x80\xA6"})}
+            {K::Action,
+             kAppMenuCheckUpdates,
+             str::concat({tr("Check for updates"), "\xE2\x80\xA6"})}
         );
 #endif
     help.children.push_back({K::Separator});
     help.children.push_back({K::Action, kAppMenuWebsite, tr("msga website")});
     _ctx.app.platform().setHelpMenu(std::move(help));
+#ifdef __APPLE__
+    // The standard items in the same language as ours.
+    plat::App::MenuTitles t;
+    t.about      = i18n::arg(tr("About %1"), "msga");
+    t.settings   = str::concat({tr("Settings"), "\xE2\x80\xA6"});
+    t.hide       = i18n::arg(tr("Hide %1"), "msga");
+    t.hideOthers = tr("Hide others");
+    t.showAll    = tr("Show all");
+    t.quit       = i18n::arg(tr("Quit %1"), "msga");
+    t.window     = tr("Window");
+    t.minimize   = tr("Minimize");
+    t.zoom       = tr("Zoom");
+    t.fullScreen = tr("Toggle full screen");
+    _ctx.app.platform().setMenuTitles(t);
+#endif
 }
 
 // The app menu's Add workspace: a submenu of the services to sign in to;

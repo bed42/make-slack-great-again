@@ -346,15 +346,18 @@ enum class EventType : uint8_t {
     // Cmd+Q, the Dock's and the app menu's Quit, logout. Nothing happens
     // unless the app quits (App::quit()).
     QuitRequested,
+
+    NetworkChanged, // online = the new state; re-check App::networkOnline()
+    Suspending,     // the system is about to sleep (best effort, may not arrive)
+    Resumed,        // woke from sleep: sockets are probably dead, reconnect
+
     // macOS: the app menu's "Settings…" (Cmd+,). Show the app's settings.
     SettingsRequested,
     // macOS: the app menu's "About <app>". Show the app's own About page.
     AboutRequested,
     AppMenuItem, // one of App::setAppMenuItems' items chosen (id = MenuItem::id)
-
-    NetworkChanged, // online = the new state; re-check App::networkOnline()
-    Suspending,     // the system is about to sleep (best effort, may not arrive)
-    Resumed,        // woke from sleep: sockets are probably dead, reconnect
+    // New types go last: the port contract's PORT_EV_* follow this order
+    // and only grow at the end (a minor ABI bump).
 };
 
 struct Event {
@@ -817,6 +820,13 @@ public:
     // field): a Submenu item, its label the title; a choice comes as
     // AppMenuItem. Each call replaces the last. Ignored elsewhere.
     virtual void setHelpMenu(MenuItem menu) { (void)menu; }
+    // macOS: the standard menu items in the app's language (UTF-8); an empty
+    // one keeps its English title. Ignored elsewhere.
+    struct MenuTitles {
+        std::string about, settings, hide, hideOthers, showAll, quit; // the app menu
+        std::string window, minimize, zoom, fullScreen;               // Window
+    };
+    virtual void setMenuTitles(const MenuTitles &titles) { (void)titles; }
 
     virtual bool notificationsAvailable() const { return false; }
     // `id` (caller-chosen, > 0) is what NotificationActivated/Closed carry
