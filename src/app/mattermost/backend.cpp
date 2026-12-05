@@ -1771,27 +1771,6 @@ struct Backend::Impl {
         store.markUnread(c, ts);
     }
 
-    // Marked unread on the server (here, or another client): the cursor
-    // goes back to just after `ms`.
-    void unreadElsewhere(std::string_view id, int64_t ms) {
-        const ConvRef c = store.findConversation(id);
-        if (c != kNoConv && ms > 0 && ms * 1000 + 999 < store.conversation(c).lastRead)
-            store.markUnread(c, (ms + 1) * 1000);
-    }
-
-    // "Mark unread": the cursor goes back here at once, then on the server.
-    // A view still waiting to go out would read it again: it's dropped.
-    void markUnread(ConvRef c, Ts ts) {
-        readPending.erase(c);
-        markedUnreadAt[c]     = base::nowMicros() / 1000;
-        const std::string &id = postId(ts);
-        if (!id.empty()) // a failure is logged with the others (api)
-            fire("POST", str::concat({"/users/", meId(), "/posts/", id, "/set_unread"}));
-        else
-            LOG_WARN("mattermost", "mark unread: no post id for the message, only marked here");
-        store.markUnread(c, ts);
-    }
-
     // A live post: parsed from its JSON string, its channel loaded first
     // when it is a DM the roster lacks, its root when it is a reply to a
     // thread not seen yet.
