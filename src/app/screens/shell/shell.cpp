@@ -1122,7 +1122,7 @@ Shell::Shell(
     shortcuts::install(win, Id::SearchMessages, [this] { openSearch(); });
     shortcuts::install(win, Id::QuickSwitch, [this] { showQuickSwitcher(); });
     shortcuts::install(win, Id::OpenThreads, [this] {
-        if (pageAvailable(Page::Threads))
+        if (!topDialog() && !settingsOverWindow() && pageAvailable(Page::Threads))
             showPage(Page::Threads);
     });
     // Cmd/Ctrl+1..9: jump to the Nth workspace on the rail, like Slack.
@@ -2445,13 +2445,10 @@ bool Shell::moveInSidebar(const Event &e) {
     const std::vector<ConvRef> order = _sidebar->order();
     if (order.empty())
         return true;
-    const int n      = int(order.size());
-    const int at     = int(std::find(order.begin(), order.end(), _current) - order.begin());
-    const int dir    = prev ? -1 : 1;
-    bool      onPage = false;
-    for (Page p : {Page::Activity, Page::Threads, Page::Saved, Page::Scheduled})
-        onPage = onPage || pageOpen(p);
-    const int from = at < n && !onPage ? at : prev ? n : -1;
+    const int n    = int(order.size());
+    const int at   = int(std::find(order.begin(), order.end(), _current) - order.begin());
+    const int dir  = prev ? -1 : 1;
+    const int from = at < n ? at : prev ? n : -1; // a page open: _current is none
     for (int step = 1; step <= n; ++step) {
         int i = from + dir * step;
         if (unread)
@@ -4510,6 +4507,8 @@ void Shell::applySettings() {
     // …and the downloaded pictures on disk (the cache cap).
     if (_ctx.remote)
         _ctx.remote->setLimitMb(_settings.cacheLimitMb);
+    // Settings → Storage → Downloads folder: where save dialogs start.
+    screens::setDownloadsFolder(_settings.downloadsDir);
     // Rows bake the time format and link previews in: rebuild what is shown.
     if (_builtPreviews != _settings.linkPreviews || _built24h != _settings.use24h ||
         _builtAnimate != _settings.animateMedia || _builtEmoji != _settings.animateEmoji ||
