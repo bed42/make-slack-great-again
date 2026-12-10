@@ -1012,6 +1012,7 @@ TEST("mattermost: this team's links open in msga; Copy link gives Mattermost's o
     // Copy link: Mattermost's own permalink for a post it knows.
     CHECK_STR(e.be->messageLink(c, a.t.ts, 0), base + "pl/" + post);
     CHECK_STR(e.be->messageLink(c, b.t.ts, b.t.thread), base + "pl/" + reply);
+}
 
 TEST("mattermost: a link to a post of this team shows it quoted, as Slack's shared-message card") {
     scriptBoot();
