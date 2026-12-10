@@ -2246,7 +2246,7 @@ void MessageList::runMenuAction(Ts ts, int id, const std::string &path, ui::Poin
             onEdit(conv, ts);
         break;
     case kCopyLink:
-        copy = _ctx.store().permalink(conv, ts, msg->isReply() ? msg->threadTs : 0);
+        copy = _ctx.backend().messageLink(conv, ts, msg->isReply() ? msg->threadTs : 0);
         break;
     case kCopyLinkInText:
         copy = firstLink(msg->text);
