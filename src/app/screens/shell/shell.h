@@ -163,6 +163,9 @@ public:
 
     // Navigation (also wired into the Context).
     void           open(model::ConvRef conv);
+    // A channel opened, joined first when I'm not in it (an error shown
+    // when that fails).
+    void           openJoining(model::ConvRef conv);
     void           openThread(model::ConvRef conv, model::Ts root);
     void           closeThread();
     // Before the Store is cleared for another workspace (Accounts::activate):
@@ -391,6 +394,7 @@ private:
     std::string _pendingSlackLink;
     void        cancelMessageJump();
     uint64_t    _messageJump = 0;
+    uint64_t    _serviceLink = 0; // openServiceLink: the newest link resolving
 #ifdef MSGA_HAVE_MESSAGES
     void revealThreadMessage(model::ConvRef conv, model::Ts ts, model::Ts root);
 #endif

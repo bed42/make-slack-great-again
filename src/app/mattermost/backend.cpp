@@ -32,36 +32,52 @@ using model::UserRef;
 
 namespace {
 
-// A server URL without its scheme ("https://chat.example.com/mm" →
-// "chat.example.com/mm"): a message link chip's host (it only needs one).
+// A server URL's host ("https://chat.example.com/mm" → "chat.example.com"):
+// a message link chip's host (it only needs one, and no '/': the chip's
+// token is '/'-joined).
 std::string serverHost(std::string_view server) {
-    const size_t at = server.find("://");
-    return std::string(at == std::string_view::npos ? server : server.substr(at + 3));
+    if (const size_t at = server.find("://"); at != std::string_view::npos)
+        server.remove_prefix(at + 3);
+    return std::string(server.substr(0, server.find('/')));
 }
 
 // The link to post `id` in mrkdwn `text` (<url>, <url|label> or a bare URL)
-// made `chip`'s, its label kept; the first one only, as the server quoted it.
+// made `chip`'s, its label kept; the first one outside code, as the server
+// quoted it.
 void chipPostLink(std::string &text, std::string_view id, const std::string &chip) {
     const std::string needle = str::concat({"/pl/", id});
-    const size_t      at     = text.find(needle);
-    if (at == std::string::npos)
+    const auto        word   = [](char c) { return std::isalnum(static_cast<unsigned char>(c)); };
+    for (size_t at = text.find(needle); at != std::string::npos; at = text.find(needle, at + 1)) {
+        size_t end = at + needle.size();
+        // Another, longer id; or inside `code` or a ``` block (an odd count
+        // of backticks before it).
+        if ((end < text.size() && word(text[end])) ||
+            std::count(text.begin(), text.begin() + std::ptrdiff_t(at), '`') % 2)
+            continue;
+        // The URL's own start: back to the space or '<' before it.
+        size_t start = at;
+        while (start > 0 && !std::isspace(static_cast<unsigned char>(text[start - 1])) &&
+               text[start - 1] != '<')
+            --start;
+        if (text.compare(start, 7, "http://") != 0 && text.compare(start, 8, "https://") != 0)
+            continue;
+        if (start > 0 && text[start - 1] == '<') {
+            // <url> or <url|label>: the whole construct (a query string too).
+            end = text.find_first_of("|>", end);
+            if (end == std::string::npos)
+                continue;
+            const size_t close = text.find('>', end);
+            if (close == std::string::npos)
+                continue;
+            const std::string label = text[end] == '|' ? text.substr(end + 1, close - end - 1)
+                                                       : text.substr(start, end - start);
+            text.replace(start - 1, close + 2 - start, str::concat({"<", chip, "|", label, ">"}));
+        } else {
+            // A bare URL ends at the id: what follows ("." or ")") is text.
+            const std::string url = text.substr(start, end - start);
+            text.replace(start, end - start, str::concat({"<", chip, "|", url, ">"}));
+        }
         return;
-    const size_t start = text.rfind("http", at);
-    if (start == std::string::npos)
-        return;
-    size_t end = at + needle.size();
-    while (end < text.size() && !std::isspace(static_cast<unsigned char>(text[end])) &&
-           text[end] != '|' && text[end] != '>')
-        ++end;
-    const std::string url = text.substr(start, end - start);
-    if (start > 0 && text[start - 1] == '<') {
-        const size_t close = text.find('>', end);
-        if (close == std::string::npos)
-            return;
-        const std::string label = text[end] == '|' ? text.substr(end + 1, close - end - 1) : url;
-        text.replace(start - 1, close + 1 - (start - 1), str::concat({"<", chip, "|", label, ">"}));
-    } else {
-        text.replace(start, end - start, str::concat({"<", chip, "|", url, ">"}));
     }
 }
 
@@ -775,6 +791,105 @@ struct Backend::Impl {
         const ConvRef ref = store.addConversation(std::move(c));
         channelAdded(ref, ch);
         return ref;
+    }
+
+    // A public channel of this team I'm not in (a link led there): in the
+    // Store as not joined, as the channel browser lists it, so opening a
+    // message there joins it first. kNoConv for any other channel.
+    ConvRef addUnjoined(json::Value ch) {
+        if (const ConvRef known = store.findConversation(ch["id"].str()); known != kNoConv)
+            return known;
+        model::Conversation c;
+        if (ch["type"].str() != "O" || !channelOf(ch, json::Value(), &c))
+            return kNoConv;
+        c.member          = false;
+        const ConvRef ref = store.addConversation(std::move(c));
+        channelAdded(ref, ch);
+        return ref;
+    }
+
+    // ── Links into this team (Backend::resolveLink) ─────────────────────────
+    using LinkTarget = model::Backend::LinkTarget;
+    using LinkDone   = model::Backend::LinkDone;
+
+    // Channel `id`: the Store's, else fetched and added when I may read it.
+    void linkChannel(const std::string &id, prim::Fn<void(ConvRef, const std::string &)> done) {
+        if (const ConvRef c = store.findConversation(id); c != kNoConv)
+            return done(c, {});
+        api("GET",
+            "/channels/" + id,
+            {},
+            [this, done](json::Document &doc, const std::string &err) {
+                if (!err.empty())
+                    return done(kNoConv, err);
+                const ConvRef c = addUnjoined(doc.root());
+                done(c, c == kNoConv ? "channel_not_found" : "");
+            });
+    }
+    // Post `p` of channel `c`: its time, and its thread's root's when a reply.
+    void linkPostIn(ConvRef c, json::Value p, LinkDone done) {
+        LinkTarget t;
+        t.conv                 = c;
+        t.ts                   = tsFor(own(p["id"]), p["create_at"].integer());
+        const std::string root = own(p["root_id"]);
+        if (root.empty())
+            return done(t, {});
+        if ((t.thread = knownTs(root)))
+            return done(t, {});
+        api("GET",
+            "/posts/" + root,
+            {},
+            [this, root, t, done](json::Document &r, const std::string &e) {
+                if (!e.empty())
+                    return done({}, e);
+                LinkTarget at = t;
+                at.thread     = tsFor(root, r.root()["create_at"].integer());
+                done(at, {});
+            });
+    }
+    // Post `id`: where it is.
+    void linkPost(const std::string &id, LinkDone done) {
+        api("GET", "/posts/" + id, {}, [this, done](json::Document &doc, const std::string &err) {
+            if (!err.empty())
+                return done({}, err);
+            auto post = std::make_shared<json::Document>(std::move(doc));
+            linkChannel(
+                own(post->root()["channel_id"]),
+                [this, post, done](ConvRef c, const std::string &e) {
+                    if (c == kNoConv)
+                        return done({}, e);
+                    linkPostIn(c, post->root(), done);
+                }
+            );
+        });
+    }
+    // The post of channel `chan` msga's older links named by its time `ts`
+    // (Store ts: create_at in µs, a same-millisecond one a µs later): the
+    // channel's posts read back from the newest, a page at a time, to it.
+    void linkPostAt(const std::string &chan, Ts ts, const std::string &before, LinkDone done) {
+        std::string path = str::concat({"/channels/", chan, "/posts?per_page=200"});
+        if (!before.empty())
+            path += "&before=" + before;
+        api("GET", path, {}, [this, chan, ts, done](json::Document &doc, const std::string &err) {
+            if (!err.empty())
+                return done({}, err);
+            const int64_t     ms    = ts / 1000;
+            const json::Value posts = doc.root()["posts"];
+            std::string       hit, oldest;
+            int64_t           oldestAt = 0;
+            for (json::Value id : doc.root()["order"]) { // newest first
+                const int64_t at = posts[id.str()]["create_at"].integer();
+                if (at == ms && (tsFor(own(id), at) == ts || hit.empty()))
+                    hit = own(id);
+                oldest   = own(id);
+                oldestAt = at;
+            }
+            if (!hit.empty())
+                return linkPost(hit, done); // its thread's root too
+            if (oldest.empty() || oldestAt < ms)
+                return done({}, "message_not_found");
+            linkPostAt(chan, ts, oldest, done);
+        });
     }
 
     // The channel list joined with the memberships, into the Store at once:
@@ -2975,14 +3090,10 @@ bool Backend::resolveLink(const std::string &url, LinkDone done) {
     if (!link.parse(url) || !server.parse(d.creds().server) || link.host != server.host ||
         link.port != server.port || (link.port == 0 && link.scheme != server.scheme))
         return false;
-    std::string_view       target = link.target;
-    const size_t           q      = target.find('?');
-    const std::string_view query =
-        q == std::string_view::npos ? std::string_view() : target.substr(q + 1);
-    std::string_view path = target.substr(0, q);
-    net::Url         base;
-    base.parse(d.creds().server); // a server under a path prefix: its own path first
-    std::string_view prefix = base.target;
+    std::string_view path   = link.target;
+    path                    = path.substr(0, path.find_first_of("?#"));
+    // A server under a path prefix: its own path first.
+    std::string_view prefix = server.target;
     if (prefix.ends_with('/'))
         prefix.remove_suffix(1);
     if (!path.starts_with(prefix))
@@ -2994,8 +3105,9 @@ bool Backend::resolveLink(const std::string &url, LinkDone done) {
     path.remove_prefix(team.size());
     if (path.ends_with('/'))
         path.remove_suffix(1);
-    // Answered on a later loop turn, never inside this call.
-    const auto answer = [this, done](LinkTarget t, std::string error) {
+    // Answered on a later loop turn, never inside this call, and not once
+    // this backend is gone.
+    LinkDone answer = [this, done](LinkTarget t, const std::string &error) {
         _impl->app.post([done, t, error, a = std::weak_ptr<bool>(_impl->alive)] {
             if (!a.expired() && done)
                 done(t, error);
@@ -3011,31 +3123,47 @@ bool Backend::resolveLink(const std::string &url, LinkDone done) {
             slash == std::string_view::npos ? std::string_view() : path.substr(slash + 1);
         if (!postIdLike(chan))
             return false;
-        LinkTarget t;
-        t.conv = _store.findConversation(chan);
+        Ts ts = 0;
         if (p.size() == 17 && p.front() == 'p' &&
             std::all_of(p.begin() + 1, p.end(), [](char c) { return c >= '0' && c <= '9'; }))
-            t.ts = model::Ts(std::stoll(std::string(p.substr(1))));
-        const std::string thread = net::queryValue(query, "thread_ts");
-        t.thread                 = thread.empty() ? 0 : model::parseTs(thread);
-        answer(t, t.conv == kNoConv ? "channel_not_found" : "");
+            ts = model::Ts(std::stoll(std::string(p.substr(1))));
+        d.linkChannel(std::string(chan), [this, ts, answer](ConvRef c, const std::string &err) {
+            if (c == kNoConv)
+                return answer({}, err);
+            if (!ts) {
+                LinkTarget t;
+                t.conv = c;
+                return answer(t, {});
+            }
+            if (const model::Message *m = _store.findMessage(c, ts)) { // loaded: no request
+                LinkTarget t;
+                t.conv   = c;
+                t.ts     = ts;
+                t.thread = m->isReply() ? m->threadTs : 0;
+                return answer(t, {});
+            }
+            if (const std::string &id = _impl->postId(ts); !id.empty())
+                return _impl->linkPost(id, answer); // its thread's root too
+            _impl->linkPostAt(_store.conversation(c).id, ts, {}, answer);
+        });
         return true;
     }
-    // …/channels/<name>: the channel by its URL name.
+    // …/channels/<name>: the channel by its URL name (a-z, 0-9, '-', '_').
     if (path.starts_with("channels/")) {
         const std::string name(path.substr(9));
-        if (name.empty() || name.find('/') != std::string::npos)
+        if (name.empty() || !std::all_of(name.begin(), name.end(), [](char c) {
+                return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+            }))
             return false;
         d.api(
             "GET",
             str::concat({"/teams/", _store.workspaceId, "/channels/name/", name}),
             {},
-            [this, done](json::Document &doc, const std::string &err) {
+            [this, answer](json::Document &doc, const std::string &err) {
                 LinkTarget t;
                 if (err.empty())
-                    t.conv = _store.findConversation(doc.root()["id"].str());
-                if (done)
-                    done(t, t.conv == kNoConv ? (err.empty() ? "channel_not_found" : err) : "");
+                    t.conv = _impl->addUnjoined(doc.root());
+                answer(t, t.conv == kNoConv ? (err.empty() ? "channel_not_found" : err) : "");
             }
         );
         return true;
@@ -3043,43 +3171,7 @@ bool Backend::resolveLink(const std::string &url, LinkDone done) {
     // …/pl/<post id>: the post, and its thread's root when it is a reply.
     if (!path.starts_with("pl/") || !postIdLike(path.substr(3)))
         return false;
-    const std::string id(path.substr(3));
-    d.api("GET", "/posts/" + id, {}, [this, id, done](json::Document &doc, const std::string &err) {
-        const json::Value p = doc.root();
-        LinkTarget        t;
-        if (err.empty())
-            t.conv = _store.findConversation(p["channel_id"].str());
-        if (t.conv == kNoConv) {
-            if (done)
-                done({}, err.empty() ? "channel_not_found" : err);
-            return;
-        }
-        t.ts                   = _impl->tsFor(id, p["create_at"].integer());
-        const std::string root = std::string(p["root_id"].str());
-        if (root.empty()) {
-            if (done)
-                done(t, {});
-            return;
-        }
-        if (const Ts known = _impl->knownTs(root)) {
-            t.thread = known;
-            if (done)
-                done(t, {});
-            return;
-        }
-        // A root not seen yet: its time names it.
-        _impl->api(
-            "GET",
-            "/posts/" + root,
-            {},
-            [this, root, t, done](json::Document &r, const std::string &e) mutable {
-                if (e.empty())
-                    t.thread = _impl->tsFor(root, r.root()["create_at"].integer());
-                if (done)
-                    done(t, t.thread ? std::string() : e);
-            }
-        );
-    });
+    d.linkPost(std::string(path.substr(3)), answer);
     return true;
 }
 

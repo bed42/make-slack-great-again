@@ -1964,6 +1964,10 @@ TEST("actions: a message link is a chip; a click jumps there or opens the browse
     named.url = "https://chat.example.com/team/pl/abc";
     CHECK_STR(mrkdwn::refFromToken(mrkdwn::refToToken(named)).place, "#off-topic");
     CHECK_STR(mrkdwn::refFromToken(mrkdwn::refToToken(named)).url, named.url);
+    // A backend's chip opens its url: a web link only.
+    CHECK(mrkdwn::parseServiceMessageLink(mrkdwn::serviceMessageLink(named)).valid());
+    named.url = "file:///etc/passwd";
+    CHECK_FALSE(mrkdwn::parseServiceMessageLink(mrkdwn::serviceMessageLink(named)).valid());
     e.store.setLinkedAuthor("C1", "2.000002", joRef);
     CHECK_STR(messageLinkLabel(e.store, ref("C1", "2.000002")), "Jo in #design");
     CHECK_STR(messageLinkLabel(e.store, ref("C9", "2.000002")), "message");
@@ -2230,8 +2234,15 @@ TEST("actions: the viewer plays a GIF, not a still copy of it over it (issue #20
     bare.id           = "FBARE";
     bare.path         = "/api/v4/files/FBARE";
     bare.original.clear();
+    // Mattermost's WebP: a still preview over the file, neither with an
+    // extension; the file is typed a WebP and plays.
+    model::File webp = gif;
+    webp.id          = "FWEBP";
+    webp.mime        = "image/webp";
+    webp.path        = "/api/v4/files/FWEBP/preview";
+    webp.original    = "/api/v4/files/FWEBP";
     model::Message m = msg(0, t0, "look");
-    m.extras().files = {gif, still, bare};
+    m.extras().files = {gif, still, bare, webp};
     std::vector<model::Message> ms;
     ms.push_back(std::move(m));
     e.list->showConversation(addConv(e.store, std::move(ms)));
@@ -2275,6 +2286,17 @@ TEST("actions: the viewer plays a GIF, not a still copy of it over it (issue #20
     REQUIRE(shown.size() == 1);
     CHECK_STR(shown[0]->path(), bare.path);
     CHECK(shown[0]->animated());
+    viewer->close();
+    pump(2);
+    e.list->openFileViewer(ts, webp.path);
+    pump(2);
+    viewer = e.win->topPopup();
+    REQUIRE(viewer != nullptr);
+    shown = images(viewer);
+    REQUIRE(shown.size() == 2);
+    CHECK_FALSE(shown[0]->animated());
+    CHECK_STR(shown[1]->path(), webp.original);
+    CHECK(shown[1]->animated());
     viewer->close();
     pump(2);
 }

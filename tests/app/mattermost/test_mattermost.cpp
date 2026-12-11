@@ -994,7 +994,18 @@ TEST("mattermost: this team's links open in msga; Copy link gives Mattermost's o
     CHECK(ch.err.empty());
     CHECK(ch.t.conv == c);
     CHECK(ch.t.ts == 0);
-    // msga's older, Slack-shaped links to the same server.
+    // msga's older, Slack-shaped links to the same server: a post whose id
+    // msga knows (resolved above), fetched for its thread.
+    answer(
+        "/api/v4/posts/" + post,
+        str::concat(
+            {R"({"id":")",
+             post,
+             R"(","channel_id":")",
+             chan,
+             R"(","create_at":1700000000000,"root_id":""})"}
+        )
+    );
     Got old;
     REQUIRE(resolve(base + "archives/" + chan + "/p1700000000000000", old));
     CHECK(old.t.conv == c);
@@ -1009,10 +1020,132 @@ TEST("mattermost: this team's links open in msga; Copy link gives Mattermost's o
     CHECK_FALSE(resolve(fakellm::server() + "/otherteam/pl/" + post, none));
     CHECK_FALSE(resolve("https://chat.example.com/team/pl/" + post, none));
     CHECK_FALSE(resolve(base + "emoji", none));
+    CHECK_FALSE(resolve(base + "channels/..", none)); // not a channel name
     CHECK_FALSE(none.called);
     // Copy link: Mattermost's own permalink for a post it knows.
     CHECK_STR(e.be->messageLink(c, a.t.ts, 0), base + "pl/" + post);
     CHECK_STR(e.be->messageLink(c, b.t.ts, b.t.thread), base + "pl/" + reply);
+
+    // A public channel of the team I'm not in: added as not joined (opening
+    // the message joins it first), by a post's link and by the channel's.
+    const std::string lounge(26, 'l'), inLounge = std::string(25, 'q') + "1";
+    answer(
+        "/api/v4/posts/" + inLounge,
+        str::concat(
+            {R"({"id":")",
+             inLounge,
+             R"(","channel_id":")",
+             lounge,
+             R"(","create_at":1700000300000,"root_id":""})"}
+        )
+    );
+    const std::string loungeJson = str::concat(
+        {R"({"id":")",
+         lounge,
+         R"(","type":"O","team_id":"T1","name":"lounge","display_name":"Lounge","delete_at":0})"}
+    );
+    answer("/api/v4/channels/" + lounge, loungeJson);
+    Got un;
+    REQUIRE(resolve(base + "pl/" + inLounge, un));
+    CHECK(un.err.empty());
+    REQUIRE(un.t.conv != model::kNoConv);
+    CHECK_STR(e.store.conversation(un.t.conv).id, lounge);
+    CHECK_FALSE(e.store.conversation(un.t.conv).member);
+    CHECK(un.t.ts == model::Ts(1700000300000) * 1000);
+    answer("/api/v4/teams/T1/channels/name/lounge", loungeJson);
+    Got byName;
+    REQUIRE(resolve(base + "channels/lounge", byName));
+    CHECK(byName.t.conv == un.t.conv);
+    // A private one I'm not in is not opened (the server doesn't let me
+    // read it; one it lists as private is refused here too).
+    const std::string secret(26, 's'), inSecret = std::string(25, 'q') + "2";
+    answer(
+        "/api/v4/posts/" + inSecret,
+        str::concat(
+            {R"({"id":")",
+             inSecret,
+             R"(","channel_id":")",
+             secret,
+             R"(","create_at":1700000400000,"root_id":""})"}
+        )
+    );
+    answer(
+        "/api/v4/channels/" + secret,
+        str::concat(
+            {R"({"id":")", secret, R"(","type":"P","team_id":"T1","name":"s","delete_at":0})"}
+        )
+    );
+    Got priv;
+    REQUIRE(resolve(base + "pl/" + inSecret, priv));
+    CHECK(!priv.err.empty());
+    CHECK(priv.t.conv == model::kNoConv);
+    CHECK(e.store.findConversation(secret) == model::kNoConv);
+
+    // An older msga link to a post never loaded: the channel's posts read
+    // back from the newest, a page at a time, to the one of its time; a
+    // reply opens in its thread.
+    const std::string oldReply = std::string(25, 'o') + "1", oldRoot = std::string(25, 'o') + "2";
+    answer(
+        "/api/v4/channels/" + chan + "/posts",
+        str::concat(
+            {R"({"order":["n1"],"posts":{"n1":{"id":"n1","channel_id":")",
+             chan,
+             R"(","create_at":1690000900000}}})"}
+        )
+    );
+    answer(
+        "/api/v4/channels/" + chan + "/posts",
+        str::concat(
+            {R"({"order":[")",
+             oldReply,
+             R"(","n2"],"posts":{")",
+             oldReply,
+             R"(":{"id":")",
+             oldReply,
+             R"(","channel_id":")",
+             chan,
+             R"(","create_at":1690000000000},"n2":{"id":"n2","channel_id":")",
+             chan,
+             R"(","create_at":1680000000000}}})"}
+        )
+    );
+    answer(
+        "/api/v4/posts/" + oldReply,
+        str::concat(
+            {R"({"id":")",
+             oldReply,
+             R"(","channel_id":")",
+             chan,
+             R"(","create_at":1690000000000,"root_id":")",
+             oldRoot,
+             R"("})"}
+        )
+    );
+    answer(
+        "/api/v4/posts/" + oldRoot,
+        str::concat(
+            {R"({"id":")", oldRoot, R"(","channel_id":")", chan, R"(","create_at":1689999000000})"}
+        )
+    );
+    Got older;
+    REQUIRE(resolve(base + "archives/" + chan + "/p1690000000000000", older));
+    CHECK(older.err.empty());
+    CHECK(older.t.conv == c);
+    CHECK(older.t.ts == model::Ts(1690000000000000));
+    CHECK(older.t.thread == model::Ts(1689999000000000));
+    CHECK_STR(e.be->messageLink(c, older.t.ts, older.t.thread), base + "pl/" + oldReply);
+    // One the channel doesn't have (read back past its time): not found.
+    answer(
+        "/api/v4/channels/" + chan + "/posts",
+        str::concat(
+            {R"({"order":["n3"],"posts":{"n3":{"id":"n3","channel_id":")",
+             chan,
+             R"(","create_at":1600000000000}}})"}
+        )
+    );
+    Got missing;
+    REQUIRE(resolve(base + "archives/" + chan + "/p1650000000000000", missing));
+    CHECK(!missing.err.empty());
 }
 
 TEST("mattermost: a link to a post of this team shows it quoted, as Slack's shared-message card") {
@@ -1020,18 +1153,18 @@ TEST("mattermost: a link to a post of this team shows it quoted, as Slack's shar
     // Mattermost's permalink embed: the linked post, quoted by the server.
     answer(
         "/api/v4/channels/c1/posts",
-        R"({"order":["p1","p2"],"posts":{"p1":{"id":"p1","channel_id":"c1","user_id":"U3",
-            "message":"see https://chat.example.com/team/pl/q1","create_at":1700000100000,
+        R"json({"order":["p1","p2"],"posts":{"p1":{"id":"p1","channel_id":"c1","user_id":"U3",
+            "message":"see `https://chat.example.com/team/pl/q1` or https://chat.example.com/team/pl/q1.","create_at":1700000100000,
             "metadata":{"embeds":[{"type":"permalink","url":"","data":{"post_id":"q1",
               "team_name":"team","channel_id":"c2","channel_display_name":"Random",
               "channel_type":"O","post":{"id":"q1","channel_id":"c2","user_id":"U2",
               "message":"the **quoted** one","create_at":1700000000000}}}]}},
             "p2":{"id":"p2","channel_id":"c1","user_id":"U3",
-            "message":"and https://chat.example.com/other/pl/q2","create_at":1700000200000,
+            "message":"and [that one](https://httpgw.example.com/other/pl/q2)","create_at":1700000200000,
             "metadata":{"embeds":[{"type":"permalink","url":"","data":{"post_id":"q2",
               "team_name":"other","channel_id":"x9","channel_display_name":"Off-topic",
               "channel_type":"O","post":{"id":"q2","channel_id":"x9","user_id":"U2",
-              "message":"from another team","create_at":1700000050000}}}]}}}})"
+              "message":"from another team","create_at":1700000050000}}}]}}}})json"
     );
     MmEnv e;
     REQUIRE(e.connect());
@@ -1074,6 +1207,12 @@ TEST("mattermost: a link to a post of this team shows it quoted, as Slack's shar
     }
     CHECK(chips == 1);
     CHECK(rich.text.find("https://chat.example.com/team/pl/q1") != std::string::npos);
+    // The one in `code` stays as it is; the chip ends at the post's id.
+    CHECK(msgs[0].text.starts_with("see `https://chat.example.com/team/pl/q1` or <msga://"));
+    CHECK(rich.text.ends_with("/team/pl/q1."));
+    for (const mrkdwn::Entity &en : rich.entities)
+        if (en.kind == mrkdwn::Kind::MessageLink)
+            CHECK_STR(rich.text.substr(en.start, en.length), "https://chat.example.com/team/pl/q1");
     // A post of another team on the same server: its channel isn't this
     // team's, so the card and the chip name it as the server did.
     REQUIRE(msgs[1].attachments().size() == 1);
@@ -1081,8 +1220,11 @@ TEST("mattermost: a link to a post of this team shows it quoted, as Slack's shar
     CHECK(e.store.findConversation("x9") == model::kNoConv);
     CHECK_STR(other.place, "#Off-topic");
     CHECK_STR(other.link, fakellm::server() + "/other/pl/q2");
+    // A labelled link keeps its label, also on a host with "http" in it.
+    const mrkdwn::Rich otherRich = mrkdwn::parse(msgs[1].text);
+    CHECK_STR(otherRich.text, "and that one");
     int named = 0;
-    for (const mrkdwn::Entity &en : mrkdwn::parse(msgs[1].text).entities)
+    for (const mrkdwn::Entity &en : otherRich.entities)
         if (en.kind == mrkdwn::Kind::MessageLink) {
             ++named;
             CHECK_STR(mrkdwn::refFromToken(en.data).place, "#Off-topic");
