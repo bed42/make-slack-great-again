@@ -2,6 +2,7 @@
 
 #include "app/mrkdwn/emoji.h"
 #include "app/screens/common/file_dialogs.h"
+#include "app/screens/messages/emoji_picker.h"
 #include "app/screens/messages/image_cache.h"
 #include "base/file.h"
 #include "base/i18n.h"
@@ -39,8 +40,9 @@ std::string uploadError(const std::string &err) {
 
 class AddEmojiDialog final : public ui::Dialog {
 public:
-    AddEmojiDialog(Context &ctx, std::string path)
-        : ui::Dialog(tr("Add emoji"), 380, Scroll::Disabled), _ctx(ctx), _path(std::move(path)) {
+    AddEmojiDialog(Context &ctx, std::string path, PickerReturn back)
+        : ui::Dialog(tr("Add emoji"), 380, Scroll::Disabled), _ctx(ctx), _path(std::move(path)),
+          _back(std::move(back)) {
         ui::View *c = content();
         c->style().spacing(8);
         // The picture at the size reactions show it, and larger.
@@ -56,9 +58,10 @@ public:
             tr("How it will look in messages and reactions."), ui::Font::Small, C::FormTextMuted
         );
         hint->style().flex(1);
-        _name = c->add<ui::TextField>(tr("name"), ui::TextField::Size::Normal);
-        _name->setPrefix(":");
-        _name->setText(emojiNameFromFile(_path));
+        // ":name:", as Slack shows it: the colons hug the name (they are
+        // text, ignored when the name is read; see name()).
+        _name = c->add<ui::TextField>(tr(":name:"), ui::TextField::Size::Normal);
+        _name->setText(":" + emojiNameFromFile(_path) + ":");
         _name->edit().onChange = [this] { check(); };
         _status                = c->add<ui::Label>("", ui::Font::Small, C::FormTextMuted);
         _status->setVisible(false);
@@ -69,6 +72,15 @@ public:
     }
 
     ui::TextField *nameField() const { return _name; }
+    // The field's text without the colons around it (or spaces).
+    std::string    name() const {
+        std::string_view t = str::trim(_name->text());
+        while (!t.empty() && t.front() == ':')
+            t.remove_prefix(1);
+        while (!t.empty() && t.back() == ':')
+            t.remove_suffix(1);
+        return std::string(t);
+    }
 
 private:
     void status(std::string text, bool error) {
@@ -79,24 +91,31 @@ private:
     }
     // The name as it stands: Upload only while it can be one.
     void check() {
-        const std::string problem = emojiNameProblem(_ctx.store(), _name->text());
+        const std::string problem = emojiNameProblem(_ctx.store(), name());
         _upload->setEnabled(problem.empty() && !_busy);
-        status(_name->text().empty() ? std::string() : problem, true);
+        status(name().empty() ? std::string() : problem, true);
     }
     void upload() {
-        const std::string name = _name->text();
+        const std::string name = this->name();
         if (_busy || !emojiNameProblem(_ctx.store(), name).empty())
             return;
         _busy = true;
         _upload->setEnabled(false);
         status(tr("Uploading\xE2\x80\xA6"), false);
         std::weak_ptr<char> alive = _alive;
-        _ctx.backend().addEmoji(name, _path, [this, alive](bool ok, const std::string &err) {
+        _ctx.backend().addEmoji(name, _path, [this, alive, name](bool ok, const std::string &err) {
             if (alive.expired())
                 return;
             _busy = false;
             if (ok) {
+                // The picker back where it was, the new emoji selected.
+                ui::Window       *w     = window();
+                Context          &ctx   = _ctx;
+                const std::string added = name; // as uploaded
+                PickerReturn      back  = std::move(_back);
                 close();
+                if (w && back.onPick)
+                    EmojiPicker::show(*w, back.anchor, ctx, std::move(back.onPick))->search(added);
                 return;
             }
             status(uploadError(err), true);
@@ -106,6 +125,7 @@ private:
 
     Context              &_ctx;
     std::string           _path;
+    PickerReturn          _back;
     ui::TextField        *_name   = nullptr;
     ui::Label            *_status = nullptr;
     ui::Button           *_upload = nullptr;
@@ -144,24 +164,27 @@ std::string emojiNameFromFile(std::string_view path) {
     return out;
 }
 
-ui::Popup *showAddEmojiDialog(Context &ctx, ui::Window &w, std::string path) {
+ui::Popup *showAddEmojiDialog(Context &ctx, ui::Window &w, std::string path, PickerReturn back) {
     auto *raw = static_cast<AddEmojiDialog *>(
-        w.showPopup(std::make_unique<AddEmojiDialog>(ctx, std::move(path)))
+        w.showPopup(std::make_unique<AddEmojiDialog>(ctx, std::move(path), std::move(back)))
     );
-    raw->nameField()->edit().focus();
-    raw->nameField()->edit().selectAll();
+    // The name between its colons selected, to type over.
+    ui::TextEdit &edit = raw->nameField()->edit();
+    edit.focus();
+    const uint32_t n = uint32_t(raw->name().size());
+    edit.setSelection(1, 1 + n);
     return raw;
 }
 
-void showAddEmoji(Context &ctx, ui::Window &w) {
+void showAddEmoji(Context &ctx, ui::Window &w, PickerReturn back) {
     plat::FileDialogDesc d;
     d.mode          = plat::FileDialogDesc::Mode::Open;
     d.title         = tr("Choose a picture for the emoji");
     d.filters       = {{tr("Images"), {"*.png", "*.jpg", "*.jpeg", "*.gif"}}};
     ui::Window *win = &w;
-    fileDialog(ctx, std::move(d), [&ctx, win](std::vector<std::string> paths) {
+    fileDialog(ctx, std::move(d), [&ctx, win, back](std::vector<std::string> paths) {
         if (!paths.empty())
-            showAddEmojiDialog(ctx, *win, std::move(paths[0]));
+            showAddEmojiDialog(ctx, *win, std::move(paths[0]), back);
     });
 }
 
