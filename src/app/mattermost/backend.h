@@ -110,6 +110,9 @@ public:
     void         loadMembers(model::ConvRef conv, MembersDone done) override;
     void         search(std::string query, prim::Fn<void(std::vector<SearchHit>)> done) override;
     void         loadMessage(model::ConvRef conv, model::Ts ts, MessageDone done) override;
+    // POST /emoji, where the server allows custom emoji (EnableCustomEmoji).
+    EmojiUpload  emojiUpload() const override;
+    void         addEmoji(std::string name, std::string path, Done done) override;
     void         resolveUser(model::UserRef u) override;
     void         requestPresence(model::UserRef u) override;
     // Hidden: the poll that stands in for a dropped socket slows down.
