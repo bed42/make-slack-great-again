@@ -5023,6 +5023,12 @@ msgstr "ダウンロードした更新ファイルが破損しています（チ
 #~ msgid "name"
 #~ msgstr "名前"
 
+#~ msgid "Move to new window"
+#~ msgstr "新しいウィンドウに移動"
+
+#~ msgid "Move to main window"
+#~ msgstr "メインウィンドウに移動"
+
 #~ msgid "When a message is sent, \":)\" becomes 🙂 — the message box keeps what you typed."
 #~ msgstr "送信するときに「:)」は「🙂」になります（入力欄は入力したまま）。"
 
