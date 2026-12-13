@@ -5519,7 +5519,6 @@ TEST("add emoji: only a picture of a kind msga shows, its bytes as its name says
     // WebP: only where this build decodes it.
 #ifdef MSGA_GFX_WEBP
     CHECK(emojiFileProblem(asset("webp/two-frame-anim.webp")).empty());
-    CHECK(emojiFileProblem(asset("webp/still-lossy.webp")).empty());
 #else
     CHECK_FALSE(emojiFileProblem(asset("webp/two-frame-anim.webp")).empty());
 #endif

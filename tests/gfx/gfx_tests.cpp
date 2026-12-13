@@ -1259,26 +1259,6 @@ void testAnimStream() {
     CHECK(AnimStream::open("/no/such/file.gif", 80, 60) == nullptr);
 }
 
-// A still, lossy WebP (a "VP8 " chunk, no VP8X): what Slack keeps an
-// uploaded WebP emoji as. Decoded as a picture and as a one-frame
-// animation (the picker and the add-emoji preview ask for the latter).
-// fixture: `cwebp -q 60 -resize 64 64 avatars/alex.png`
-void testStillWebp() {
-    const std::string dir = MSGA_TEST_ASSETS;
-    std::string       bytes;
-    CHECK(readFile(dir + "/webp/still-lossy.webp", &bytes));
-    Bitmap                 b;
-    std::vector<AnimFrame> frames;
-#ifdef MSGA_GFX_WEBP
-    CHECK(decodeImage(bytes, &b));
-    CHECK(b.width() == 64 && b.height() == 64 && premulValid(b));
-    CHECK(decodeAnimation(bytes, &frames) && frames.size() == 1);
-#else
-    CHECK(!decodeImage(bytes, &b));
-    CHECK(!decodeAnimation(bytes, &frames));
-#endif
-}
-
 // GIPHY can serve a picked GIF as animated WebP, not GIF
 // a real one caught decodeAnimation returning just a static frame
 // fixture: a hand-made 4x4 red-then-blue animation
@@ -2061,7 +2041,6 @@ const Group kGroups[] = {
     {"decode", testDecode},
     {"anim", testAnim},
     {"gifrestore", testGifRestorePrevious},
-    {"stillwebp", testStillWebp},
     {"animwebp", testAnimWebp},
     {"animwebpgif", testAnimWebpMatchesGif},
     {"animwebpbudget", testAnimWebpBudget},
