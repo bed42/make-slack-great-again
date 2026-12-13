@@ -157,6 +157,8 @@ uint64_t Shell::post(const plat::Notification &n) {
 }
 
 void Shell::postNotification(plat::Notification n, std::vector<std::string> pics, Notified where) {
+    if (!_primary) // the main window's shell notifies for every window
+        return;
     // Pop-ups off: the sound alone, nothing shown, nothing to click or
     // take back later.
     if (!_settings.notifyPopups) {
@@ -257,7 +259,7 @@ void Shell::maybeNotify(
     const auto skip = [&](const char *why) {
         LOG_INFO("notify", "skip %s: %s", where(c, root, m.ts).c_str(), why);
     };
-    if (&st == &_ctx.store() && _signedIn && reading() && conv == _current)
+    if (readingNow(st, conv) || (readingElsewhere && readingElsewhere(st, conv)))
         return skip(root ? "a reply in the open conversation, window focused"
                          : "the open conversation, window focused");
     if (!c.member)
@@ -445,7 +447,7 @@ void Shell::huddleChanged(model::Store &st, const std::string &key, ConvRef conv
         ))
         return;
     _notifiedHuddles.insert(tag);
-    if (&st == &_ctx.store() && _signedIn && reading() && conv == _current)
+    if (readingNow(st, conv) || (readingElsewhere && readingElsewhere(st, conv)))
         return; // the banner says it
     const auto          &ps      = c.huddleParticipants;
     const model::UserRef starter = ps.empty() ? kNoUser : ps.front();
