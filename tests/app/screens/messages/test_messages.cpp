@@ -1319,7 +1319,7 @@ struct ServiceBackend : fake::FakeBackend {
     Service service() const override { return svc; }
 };
 
-TEST("emoji picker: custom emoji sit under the workspace's service mark") {
+TEST("emoji: in the picker, custom emoji sit under the workspace's service mark") {
     model::Store   store;
     ServiceBackend backend{store, app().platform()};
     ImageCache     images{app().platform()};
@@ -1337,6 +1337,28 @@ TEST("emoji picker: custom emoji sit under the workspace's service mark") {
     // A service without a mark of its own: a generic one.
     backend.svc = model::Backend::Service::Other;
     CHECK(customTab() == gfx::Icon::Sparkles);
+}
+
+TEST("emoji: in the picker, an animated custom emoji plays in the grid and as a glyph") {
+    Env               e(false);
+    const std::string gif = asset("gifs/party-confetti.gif");
+    e.store.setCustomEmoji("confetti", gif);
+    auto *picker = EmojiPicker::show(*e.win, {400, 500, 20, 20}, e.ctx, [](const std::string &) {});
+    picker->filter("confetti");
+    REQUIRE(until([&] {
+        pump(1);
+        return e.images.pending() == 0;
+    }));
+    // The grid asked for its frames, not only the still: they are in already.
+    const int                px = int(std::lround(24 * e.win->root().windowScale()));
+    const ImageCache::Frames f  = e.images.frames({gif, px, px});
+    REQUIRE(f != nullptr);
+    CHECK(f->size() > 1);
+    picker->close();
+    pump(2);
+    auto *glyph =
+        static_cast<CachedImage *>(EmojiPicker::addGlyph(&e.win->root(), e.ctx, "confetti", 18));
+    CHECK(glyph->animated());
 }
 
 TEST("thread: an agent's thread of a link has a chip back to the Slack thread") {
@@ -2377,14 +2399,19 @@ TEST("actions: the viewer goes through a message's pictures, looping, by button 
         ui::Popup *v = e.win->topPopup();
         return v && v->childCount() > 1 ? static_cast<CachedImage *>(v->child(1))->path() : "";
     };
-    auto click = [&](const char *tip) {
+    auto *h     = app().platform().testHooks();
+    // A real click: the button takes the press, the backdrop doesn't close.
+    auto  click = [&](const char *tip) {
         ui::View *btn = findByTooltip(e.win->topPopup(), tip);
         REQUIRE(btn != nullptr);
-        static_cast<ui::Clickable *>(btn)->activate();
+        const ui::RectF br = btn->windowRect();
+        h->injectPointerMove(e.win->native(), {br.x + br.w / 2, br.y + br.h / 2});
+        pump(2);
+        h->injectButton(e.win->native(), plat::Button::Left, true);
+        h->injectButton(e.win->native(), plat::Button::Left, false);
         pump(2);
     };
     auto key = [&](plat::Key k) {
-        auto *h = app().platform().testHooks();
         h->injectKey(e.win->native(), k, true);
         h->injectKey(e.win->native(), k, false);
         pump(2);
@@ -5469,7 +5496,7 @@ TEST(
     e.ctx.window = e.win.get();
 }
 
-TEST("add emoji: names both services take, not one already in use") {
+TEST("emoji: a new one's name is one both services take, not one already in use") {
     model::Store st;
     st.setCustomEmoji("partyparrot", "https://x/p.gif");
     CHECK(emojiNameProblem(st, "party_cat").empty());
@@ -5504,14 +5531,21 @@ TEST("add emoji: names both services take, not one already in use") {
     CHECK(emojiUploadError("something_new").find("something_new") != std::string::npos);
 }
 
-TEST("add emoji: only a picture of a kind msga shows, its bytes as its name says") {
+TEST("emoji: a new one is a picture of a kind msga shows, its bytes as its name says") {
     CHECK(emojiFileProblem(asset("gifs/bouncing-ball.gif")).empty());
     CHECK(emojiFileProblem(asset("avatars/mira.png")).empty());
     CHECK_FALSE(emojiFileProblem(asset("fixture.json")).empty()); // not a picture
     CHECK_FALSE(emojiFileProblem("/no/such/file.png").empty());
-    // A GIF named .png: its bytes say otherwise.
+    // Far past what either service takes: refused before it's read whole.
     const std::string dir = base::test::makeTempDir("emoji-file");
-    std::string       gif;
+    std::string       huge;
+    REQUIRE(file::readAll(asset("avatars/mira.png"), &huge));
+    huge.resize(17u << 20);
+    const std::string big = file::join(dir, "big.png");
+    REQUIRE(file::writeAtomic(big, huge));
+    CHECK(emojiFileProblem(big).find("too big") != std::string::npos);
+    // A GIF named .png: its bytes say otherwise.
+    std::string gif;
     REQUIRE(file::readAll(asset("gifs/bouncing-ball.gif"), &gif));
     const std::string renamed = file::join(dir, "ball.png");
     REQUIRE(file::writeAtomic(renamed, gif));
@@ -5534,7 +5568,7 @@ TEST("add emoji: only a picture of a kind msga shows, its bytes as its name says
     file::removeTree(dir);
 }
 
-TEST("add emoji: the picker offers it where the workspace can take one") {
+TEST("emoji: the picker offers adding one where the workspace can take one") {
     struct Hidden : fake::FakeBackend {
         using fake::FakeBackend::FakeBackend;
         EmojiUpload emojiUpload() const override { return {}; }
@@ -5577,7 +5611,7 @@ TEST("add emoji: the picker offers it where the workspace can take one") {
     }
 }
 
-TEST("add emoji: the dialog names the picture from its file and uploads it") {
+TEST("emoji: the add dialog names the picture from its file and uploads it") {
     Env               e(false);
     const std::string gif = asset("gifs/bouncing-ball.gif");
     ui::Popup        *d   = showAddEmojiDialog(e.ctx, *e.win, gif);
