@@ -29,22 +29,21 @@ target_link_libraries(msga_gfx PUBLIC msga_flags PRIVATE msga_stb msga_base)
 # translucent fills ~4x faster). Everything else stays at the size level.
 set_source_files_properties(blend.cpp PROPERTIES COMPILE_OPTIONS "-O2")
 
-option(MSGA_GFX_WEBP "Decode WebP (still and animated) through the system libwebp" OFF)
-if(MSGA_GFX_WEBP)
-    find_package(PkgConfig REQUIRED)
-    # GIPHY GIFs can come back as animated WebP, not GIF
-    # both needed to actually play one, not just show its first frame:
-    # - libwebp: still frames (WebPDecodeRGBA)
-    # - libwebpdemux: animated frames (WebPAnimDecoder)
-    # libwebp, not the decode-only libwebpdecoder: libwebpdemux depends on
-    # libwebp itself, so libwebpdecoder would load a second copy of the
-    # decoder (a static link only pulls in the decoder's objects).
-    pkg_check_modules(MSGA_WEBP REQUIRED IMPORTED_TARGET libwebp libwebpdemux)
+# MSGA_WEBP, not the old MSGA_GFX_WEBP option (the system libwebp, off by
+# default): a build directory that cached that OFF would stay without WebP.
+# The code still sees MSGA_GFX_WEBP.
+option(MSGA_WEBP "Decode WebP (still and animated) with the bundled libwebp" ON)
+if(MSGA_WEBP)
+    # Slack keeps a WebP emoji as WebP, and GIPHY can send a GIF as animated
+    # WebP: without this either shows as nothing. Decoder and demuxer only
+    # (webp.cmake): still frames (WebPDecodeRGBA), animated ones
+    # (WebPAnimDecoder).
+    include(webp.cmake)
     # PUBLIC: gfx_tests' own #ifdef MSGA_GFX_WEBP branches (gfx_tests.cpp)
     # need to see this too, or they silently test the OFF behaviour even
     # when webp is actually linked in -- caught live building this.
     target_compile_definitions(msga_gfx PUBLIC MSGA_GFX_WEBP)
-    target_link_libraries(msga_gfx PRIVATE PkgConfig::MSGA_WEBP)
+    target_link_libraries(msga_gfx PRIVATE msga_webp)
 endif()
 
 # Regenerate the icon tables from ../../gfx/ui/*.svg plus the tray plane and the colour logo (checked in, so normal
