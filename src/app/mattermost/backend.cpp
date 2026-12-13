@@ -2029,20 +2029,8 @@ struct Backend::Impl {
         }
         const Ts upTo =
             ms ? ms * 1000 + 999 : std::max(store.conversation(c).latest, base::nowMicros());
-        const model::Conversation &cv = store.conversation(c);
-        if (upTo > cv.lastRead) {
-            // The notify log's other half: what a read from the server takes.
-            if (cv.unread)
-                LOG_INFO(
-                    "mattermost",
-                    "read from server (%s): %s marked read up to %lld, clearing %u unread",
-                    ms ? "with a time" : "no time: up to now",
-                    cv.name.c_str(),
-                    (long long)upTo,
-                    unsigned(cv.unread)
-                );
+        if (upTo > store.conversation(c).lastRead)
             store.markRead(c, upTo);
-        }
     }
 
     // Marked unread on the server (here, or another client): the cursor
