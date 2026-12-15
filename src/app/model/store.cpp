@@ -920,26 +920,33 @@ size_t Store::trimIdleHistory(Ts quietBefore, std::vector<std::pair<ConvRef, Ts>
     return gone;
 }
 
+bool setReaction(std::vector<Reaction> &reactions, std::string_view name, UserRef u, bool on) {
+    auto it = std::find_if(reactions.begin(), reactions.end(), [&](const Reaction &r) {
+        return r.name == name;
+    });
+    if (on) {
+        if (it == reactions.end()) {
+            reactions.push_back(Reaction{std::string(name), 1, {u}});
+            return true;
+        }
+        if (std::find(it->users.begin(), it->users.end(), u) != it->users.end())
+            return false;
+        it->users.push_back(u);
+        ++it->count;
+        return true;
+    }
+    if (it == reactions.end() || !std::erase(it->users, u))
+        return false;
+    if (it->count)
+        --it->count;
+    if (it->count == 0)
+        reactions.erase(it);
+    return true;
+}
+
 bool Store::setReaction(ConvRef ref, Ts ts, std::string_view name, UserRef u, bool on) {
     return updateMessage(ref, ts, [&](Message &m) {
-        auto it = std::find_if(m.reactions.begin(), m.reactions.end(), [&](const Reaction &r) {
-            return r.name == name;
-        });
-        if (on) {
-            if (it == m.reactions.end()) {
-                m.reactions.push_back(Reaction{std::string(name), 1, {u}});
-            } else if (std::find(it->users.begin(), it->users.end(), u) == it->users.end()) {
-                it->users.push_back(u);
-                ++it->count;
-            }
-        } else if (it != m.reactions.end()) {
-            const auto before = it->users.size();
-            std::erase(it->users, u);
-            if (it->users.size() != before && it->count)
-                --it->count;
-            if (it->count == 0)
-                m.reactions.erase(it);
-        }
+        model::setReaction(m.reactions, name, u, on);
     });
 }
 
@@ -1483,7 +1490,7 @@ void Store::setMentionKeywords(
     // Any message's text may highlight differently: every row is drawn again.
     ++_textRev;
     textUnlisted();
-    usersChanged();
+    usersTouched();
 }
 
 void Store::mentionKeywordSpans(
@@ -1505,9 +1512,11 @@ void Store::mentionKeywordSpans(
             size_t n = 0;
             while (i + n < text.size() && text[i + n] == '`')
                 ++n;
-            const size_t close =
-                text.find(std::string_view("```").substr(0, std::min<size_t>(n, 3)), i + n);
-            i = close == std::string_view::npos ? text.size() : close + std::min<size_t>(n, 3) - 1;
+            const size_t w     = std::min<size_t>(n, 3);
+            const size_t close = text.find(std::string_view("```").substr(0, w), i + n);
+
+            // Unclosed: literal backticks, the text after them still counts.
+            i = close == std::string_view::npos ? i + n - 1 : close + w - 1;
             continue;
         } else if (i == 0 || space(text[i - 1])) {
             size_t end = i;

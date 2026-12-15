@@ -1111,6 +1111,16 @@ TEST(
     CHECK_FALSE(e.list->flashing(6000 * 1000000LL));
 }
 
+namespace {
+// A jump's target on screen, flashed.
+bool showsJump(MessageList &list, Ts ts) {
+    for (int i = std::max(0, list.list().firstVisible()); i <= list.list().lastVisible(); ++i)
+        if (list.items()[size_t(i)].ts == ts)
+            return list.flashing(ts);
+    return false;
+}
+} // namespace
+
 TEST("anchoring: a jump before the first layout takes priority over the saved position") {
     Env                         e(false);
     const int64_t               start = sameDayStart(3600);
@@ -1123,12 +1133,7 @@ TEST("anchoring: a jump before the first layout takes priority over the saved po
     auto *list = e.win->root().add<MessageList>(e.ctx);
     list->showConversation(conv);
     list->jumpTo(target);
-    REQUIRE(until([&] {
-        for (int i = std::max(0, list->list().firstVisible()); i <= list->list().lastVisible(); ++i)
-            if (list->items()[size_t(i)].ts == target)
-                return list->flashing(target);
-        return false;
-    }));
+    REQUIRE(until([&] { return showsJump(*list, target); }));
 }
 
 TEST("actions: a reaction pill toggles mine; the newest message on screen marks read") {
@@ -5735,6 +5740,9 @@ TEST(
     REQUIRE(e.list->message(oldTs) != nullptr);
     CHECK_STR(e.list->message(oldTs)->text, "an old root");
     CHECK(e.row(oldTs) != nullptr); // drawn as a message row
+    // Nothing hovered yet: no hover toolbar built (built on first hover).
+    CHECK(e.list->quickReactionBar() == nullptr);
+    CHECK(e.list->replyButton() == nullptr);
     // As tall as its rows: a card holds it, nothing scrolls inside.
     const float h = e.list->measure(800, ui::kInf).h;
     CHECK(h > 0);
@@ -5819,13 +5827,7 @@ TEST("loading: a jump looks back as many history pages as it is given, then give
     missing = false;
     list->jumpTo(target, [&] { missing = true; }, INT_MAX);
     pump(10);
-    CHECK(until([&] {
-        for (size_t i = 0; i < list->items().size(); ++i)
-            if (list->items()[i].ts == target && list->items()[i].kind == Kind::Message)
-                return list->list().firstVisible() <= int(i) &&
-                       int(i) <= list->list().lastVisible();
-        return false;
-    }));
+    CHECK(until([&] { return showsJump(*list, target); }));
     CHECK_FALSE(missing);
     CHECK(backend.asked == 3);
     win.reset();
