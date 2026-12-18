@@ -61,6 +61,7 @@
 #include "screens/shell/desktop_entry.h"
 #include "screens/shell/settings.h"
 #include "screens/shell/shell.h"
+#include "screens/shell/windows_model.h"
 #include "screens/shell/slack_deep_link.h"
 #ifdef MSGA_LEGACY_IMPORT
 #include "app/legacy/legacy.h"
@@ -511,14 +512,19 @@ int main(int argc, char **argv) {
     alignas(16) static char noCache[16];
     screens::ImageCache    &imageRef = *reinterpret_cast<screens::ImageCache *>(noCache);
 #endif
-    screens::Context ctx{*app, store, *backend, imageRef, {}, {}, {}, {}, {}};
-    ctx.remote = &remote;
+    screens::Context   ctx{*app, store, *backend, imageRef, {}, {}, {}, {}, {}};
     // The AI providers (Settings → AI assistance; the shell keeps them in step).
-    llm::Service ai(pa);
-    ctx.ai = &ai;
+    llm::Service       ai(pa);
     // The inline audio player: one clip at a time, across conversations.
     media::AudioPlayer audio(pa);
-    ctx.audio = &audio;
+    // What every window's screens share (multi-window: the other windows'
+    // Contexts get the same).
+    const auto         shareServices = [&](screens::Context &c) {
+        c.remote = &remote;
+        c.ai     = &ai;
+        c.audio  = &audio;
+    };
+    shareServices(ctx);
 #ifdef MSGA_DEMO
     if (demoBackend) // the fixture's canned answers stand in for an AI server
         ai.setStandIn(
@@ -529,22 +535,27 @@ int main(int argc, char **argv) {
         );
 #endif
 
-    plat::WindowDesc desc;
-    desc.title   = "MSGA";
-    desc.appId   = appId;
-    desc.wmClass = "MSGA"; // WM_CLASS res_class: the application name
+    // What every msga window is (multi-window: the other windows too).
+    const auto baseWindowDesc = [&] {
+        plat::WindowDesc d;
+        d.title   = "MSGA";
+        d.appId   = appId;
+        d.wmClass = "MSGA"; // WM_CLASS res_class: the application name
 #ifdef MSGA_FREEDESKTOP
-    // The logo for the X11 _NET_WM_ICON, at 16 to 256 px.
-    for (int n : {16, 20, 24, 32, 48, 64, 128, 256}) {
-        gfx::Bitmap  b(n, n);
-        gfx::Painter p(b.view(), 1.f);
-        gfx::drawIcon(p, gfx::Icon::Logo, {0, 0, float(n), float(n)}, 0xffffffffU);
-        desc.icon.push_back(shell::toPlatImage(b));
-    }
+        // The logo for the X11 _NET_WM_ICON, at 16 to 256 px.
+        for (int n : {16, 20, 24, 32, 48, 64, 128, 256}) {
+            gfx::Bitmap  b(n, n);
+            gfx::Painter p(b.view(), 1.f);
+            gfx::drawIcon(p, gfx::Icon::Logo, {0, 0, float(n), float(n)}, 0xffffffffU);
+            d.icon.push_back(shell::toPlatImage(b));
+        }
 #endif
-    desc.size        = {settings.width, settings.height};
-    desc.minSize     = shell::Shell::kMinWindowSize; // fitToScreen lowers it on small screens
-    desc.decorations = plat::Decorations::Custom;
+        d.minSize     = shell::Shell::kMinWindowSize; // fitToScreen lowers it on small screens
+        d.decorations = plat::Decorations::Custom;
+        return d;
+    };
+    plat::WindowDesc desc = baseWindowDesc();
+    desc.size             = {settings.width, settings.height};
     if (settings.hasPosition)
         desc.position = plat::Point{double(settings.x), double(settings.y)};
     // Hidden in the tray from the start: not for a launch that brings
@@ -634,7 +645,8 @@ int main(int argc, char **argv) {
         std::unique_ptr<shell::Shell>     sh;
     };
     std::map<uint32_t, ExtraWindow> extraWindows;
-    std::optional<shell::Accounts>  accounts;
+    bool settingsFollowing = false; // the other windows applying one window's settings
+    std::optional<shell::Accounts> accounts;
     const auto openSlack = [&](const std::string &url, const std::string &token = {}) {
         if (sh.openLink(url)) {
             LOG_DEBUG("shell", "Handled Slack deep link");
@@ -727,12 +739,16 @@ int main(int argc, char **argv) {
                 return o == self ? nullptr : o;
             };
             // Settings are app-wide: a change in one window, every window.
-            s.onSettingsApplied = [&sh, &extraWindows, self = &s] {
+            s.onSettingsApplied = [&sh, &extraWindows, &settingsFollowing, self = &s] {
+                if (settingsFollowing) // one of those: not round again
+                    return;
+                settingsFollowing = true;
                 if (self != &sh)
                     sh.applySettings();
                 for (auto &[id, x] : extraWindows)
                     if (x.sh.get() != self)
                         x.sh->applySettings();
+                settingsFollowing = false;
             };
         };
         wire(sh);
@@ -749,16 +765,9 @@ int main(int argc, char **argv) {
             x.ctx.reset(
                 new screens::Context{*app, store, noWorkspace, imageRef, {}, {}, {}, {}, {}}
             );
-            x.ctx->remote = &remote;
-            x.ctx->ai     = &ai;
-            x.ctx->audio  = &audio;
-            plat::WindowDesc d;
-            d.title                             = "MSGA";
-            d.appId                             = appId;
-            d.wmClass                           = "MSGA";
+            shareServices(*x.ctx);
+            plat::WindowDesc d                  = baseWindowDesc();
             d.size                              = {1000, 700};
-            d.minSize                           = shell::Shell::kMinWindowSize;
-            d.decorations                       = plat::Decorations::Custom;
             // Where it was last (Settings::windowGeometry), else cascaded off
             // the main window.
             const std::optional<bool> maximized = settings.restoreWindowPlace(id, d);
@@ -769,10 +778,8 @@ int main(int argc, char **argv) {
             x.win = std::make_unique<ui::Window>(d);
             if (maximized.value_or(false))
                 x.win->native().setMaximized(true);
-            x.sh =
-                std::make_unique<shell::Shell>(*x.ctx, *x.win, settings, settingsPath, "", false);
+            x.sh = std::make_unique<shell::Shell>(*x.ctx, *x.win, settings, settingsPath, "", &sh);
             x.sh->settingsInWindow = true;
-            x.sh->settingsOwner    = &sh; // the app's one Settings window
             wire(*x.sh);
             // Its Quit (or an update's restart) is the app's: the main
             // window saves everything first.
@@ -788,14 +795,13 @@ int main(int argc, char **argv) {
         // The app menu's in-window actions: the window in use, else the one
         // used last.
         sh.menuTarget     = [&sh, &win, &extraWindows]() -> shell::Shell     *{
-            shell::Shell *last = &sh;
+            std::vector<shell::WindowFocus> f{{win.isActive(), sh.focusedAt()}};
+            std::vector<shell::Shell *>     shells{&sh};
             for (const auto &[id, x] : extraWindows) {
-                if (x.win->isActive())
-                    return x.sh.get();
-                if (x.sh->focusedAt() > last->focusedAt())
-                    last = x.sh.get();
+                f.push_back({x.win->isActive(), x.sh->focusedAt()});
+                shells.push_back(x.sh.get());
             }
-            return win.isActive() ? &sh : last;
+            return shells[shell::menuTargetWindow(f)];
         };
         // The other windows' places, saved with the main window's.
         sh.beforeSave = [&settings, &extraWindows] {
