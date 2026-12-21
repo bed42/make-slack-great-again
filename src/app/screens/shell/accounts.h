@@ -26,6 +26,9 @@
 namespace claude {
 class Links;
 }
+namespace mattermost {
+class Session;
+}
 namespace net {
 class Client;
 }
@@ -227,7 +230,12 @@ private:
     std::unique_ptr<slack::OAuthFlow>     _oauth;
     std::unique_ptr<slack::TokenDeriver>  _remint;
     std::weak_ptr<slack::SocketMode>      _socketMode; // held by the Slack backends
-    std::unique_ptr<claude::Links>        _links;
+#ifdef MSGA_MULTIBACKEND
+    // A Mattermost account's on each server: its teams share it (one
+    // socket, the DMs in every team), held by their backends.
+    std::vector<std::weak_ptr<mattermost::Session>> _mattermostSessions;
+#endif
+    std::unique_ptr<claude::Links> _links;
 };
 
 } // namespace shell
