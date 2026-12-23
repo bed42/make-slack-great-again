@@ -19,13 +19,19 @@ constexpr int64_t kHeldUs         = 60'000'000; // a connection that held this l
 } // namespace
 
 Session::Session(plat::App &app, net::Client &client, const Credentials &account)
-    : _app(app), _client(client), _server(account.server), _token(account.token),
-      _userId(account.userId) {}
+    : _app(app), _server(account.server), _token(account.token), _userId(account.userId),
+      _calls(client, account.server, account.token) {
+    _calls.onAuthLost = [this] { // the teams' token too: each signs out
+        each([](Sink &s) {
+            if (s.authLost)
+                s.authLost();
+        });
+    };
+}
 
 Session::~Session() {
     *_alive = false;
-    for (net::RequestId id : _inflight)
-        _client.cancel(id);
+    _calls.cancelAll();
     for (plat::TimerId t : {_wsTimer, _statusTimer})
         if (t)
             _app.cancelTimer(t);
@@ -106,25 +112,6 @@ void Session::setAnnouncer(SinkId id) {
         e->sink.announcer(true);
 }
 
-// ── REST ────────────────────────────────────────────────────────────────────
-void Session::api(std::string_view method, std::string path, std::string body, JsonDone done) {
-    auto slot = std::make_shared<net::RequestId>(0);
-    *slot     = call(
-        _client,
-        _server,
-        _token,
-        method,
-        path,
-        std::move(body),
-        [this, slot, done = std::move(done)](json::Document &doc, const std::string &err) {
-            _inflight.erase(*slot);
-            if (done)
-                done(doc, err);
-        }
-    );
-    _inflight.insert(*slot);
-}
-
 // ── The socket ──────────────────────────────────────────────────────────────
 void Session::start() {
     _statusAt = base::nowMicros(); // the team that connected asks for its statuses itself
@@ -203,11 +190,8 @@ void Session::frame(std::string text) {
         }
         return;
     }
-    if (ev == "status_change" && root["data"]["user_id"].str() == _userId &&
-        root["data"]["status"].str() != _mine.status) {
-        _mine.status = std::string(root["data"]["status"].str());
-        loadMine(); // set by hand or not: users/me/status says
-    }
+    if (ev == "status_change" && root["data"]["user_id"].str() == _userId)
+        noteMine(root["data"]["status"].str());
     each([&root](Sink &s) {
         if (s.event)
             s.event(root);
@@ -284,40 +268,57 @@ void Session::fetchStatuses(const std::vector<std::string> &ids, size_t batch) {
         for (size_t j = i, n = std::min(ids.size(), i + batch); j < n; ++j)
             w.value(ids[j]);
         w.endArray();
-        api("POST",
+        _calls.run(
+            "POST",
             "/users/status/ids",
             w.take(),
             [this](const json::Document &doc, const std::string &err) {
                 if (!err.empty())
                     return;
                 const json::Value list = doc.root();
+                for (json::Value s : list) // the poll may see mine before the socket does
+                    if (s["user_id"].str() == _userId)
+                        noteMine(s["status"].str());
                 each([&list](Sink &s) {
                     if (s.statuses)
                         s.statuses(list);
                 });
-            });
+            }
+        );
     }
 }
 
 // ── Me ──────────────────────────────────────────────────────────────────────
-void Session::loadMine() {
-    api("GET", "/users/me/status", {}, [this](const json::Document &doc, const std::string &err) {
-        if (!err.empty())
-            return;
-        _mine = {std::string(doc.root()["status"].str()), doc.root()["manual"].boolean(), true};
-        each([](Sink &s) {
-            if (s.mineChanged)
-                s.mineChanged();
-        });
-    });
-}
-
-void Session::setMine(std::string status, bool manual) {
-    _mine = {std::move(status), manual, true};
+void Session::mineChanged() {
     each([](Sink &s) {
         if (s.mineChanged)
             s.mineChanged();
     });
+}
+
+void Session::loadMine() {
+    _calls.run(
+        "GET", "/users/me/status", {}, [this](const json::Document &doc, const std::string &err) {
+            if (!err.empty())
+                return;
+            _mine = {std::string(doc.root()["status"].str()), doc.root()["manual"].boolean(), true};
+            mineChanged();
+        }
+    );
+}
+
+void Session::noteMine(std::string_view status) {
+    if (status == _mine.status)
+        return;
+    _mine.status = std::string(status);
+    mineChanged();
+    if (_mine.known) // set by hand or not: users/me/status says (unknown yet: on its way)
+        loadMine();
+}
+
+void Session::setMine(std::string status, bool manual) {
+    _mine = {std::move(status), manual, true};
+    mineChanged();
     loadMine();
 }
 
