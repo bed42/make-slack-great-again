@@ -157,17 +157,9 @@ printf '%s\n' "$prompt" >> "$H/prompts-$short.log"
 echo "backgrounded · $short · fake task"
 )SH";
 
-// As the scripts' $PWD names it (macOS: /tmp is a link to /private/tmp).
-std::string realDir(const std::string &dir) {
-    const std::unique_ptr<char, decltype(&std::free)> real(
-        ::realpath(dir.c_str(), nullptr), &std::free
-    );
-    return real ? std::string(real.get()) : dir;
-}
-
 // A throwaway Claude Code home with the fake CLI in it.
 struct FakeCli {
-    std::string home = realDir(tempDir());
+    std::string home = tempDir();
     std::string cli  = home + "/bin/claude";
     std::string work = home + "/work";
     std::string oldConfig;
