@@ -61,11 +61,9 @@
 #include "screens/shell/desktop_entry.h"
 #include "screens/shell/settings.h"
 #include "screens/shell/shell.h"
-#include "screens/shell/windows_model.h"
+#include "screens/shell/signin_dialogs.h"
 #include "screens/shell/slack_deep_link.h"
-#ifdef MSGA_LEGACY_IMPORT
-#include "app/legacy/legacy.h"
-#endif
+#include "screens/shell/windows_model.h"
 
 #ifdef MSGA_DEMO
 #include "app/claude/backend.h"
@@ -160,7 +158,12 @@ void gcStaleDemoState(const std::string &tmp, std::string_view prefix) {
 #endif
 
 bool isolateDemoState(std::string *error) {
-#if !defined(MSGA_FREEDESKTOP) && !defined(__APPLE__)
+#if defined(__EMSCRIPTEN__)
+    // The page's file system is in memory: nothing real to touch.
+    (void)error;
+    base::markIsolatedStorage();
+    return true;
+#elif !defined(MSGA_FREEDESKTOP) && !defined(__APPLE__)
     *error = "demo mode redirects HOME/XDG_* and is Linux/BSD/macOS-only for now";
     return false;
 #else
@@ -363,17 +366,8 @@ int main(int argc, char **argv) {
     // (not for a demo run). Notifications are scoped to the instance, so a
     // demo run never posts into or catches the real app's (macOS).
     pa.setAppInfo({identity::kName, appId, {}, demo.empty(), instance});
-    // An earlier version still running takes this launch, as its own second
-    // launches did; then a second launch of ours hands its arguments to the
-    // running one (which raises its window on InstanceActivated) and exits.
-    if (demo.empty() &&
-        std::none_of(
-            urls.begin(),
-            urls.end(),
-            [](const std::string &url) { return !str::startsWith(url, "msga://"); }
-        ) &&
-        identity::handOffToEarlierVersion(urls.empty() ? std::string() : urls.front()))
-        return 0;
+    // A second launch hands its arguments to the running one (which raises its
+    // window on InstanceActivated) and exits.
     std::vector<std::string>   args(argv + 1, argv + argc);
     // macOS: a click on one of our notifications sometimes starts a fresh
     // process instead of waking the running msga, and only this process's
@@ -425,12 +419,7 @@ int main(int argc, char **argv) {
     const std::string notifyPath = identity::configDir(pa).empty()
                                        ? std::string()
                                        : file::join(identity::configDir(pa), "notifications.json");
-#ifdef MSGA_LEGACY_IMPORT
-    // The upgrade from an earlier version: its settings, workspaces and caches.
-    if (demo.empty() && !identity::flatpak())
-        legacy::importOldData(pa, settingsPath, auth::WorkspaceStore::defaultPath(pa));
-#endif
-    shell::Settings   settings = shell::Settings::load(settingsPath);
+    shell::Settings   settings   = shell::Settings::load(settingsPath);
     // Before any UI text exists: strings are translated when a view is built,
     // so a changed language applies at the next start. Its table is one
     // downloaded earlier (below); English until there is one.
@@ -715,16 +704,29 @@ int main(int argc, char **argv) {
         shell::Accounts &acc  = *accounts;
         // Every window's shell talks to the one Accounts.
         const auto       wire = [&](shell::Shell &s) {
-            s.onAddWorkspace        = [&acc, self = &s](ui::PointF at) { acc.promptAdd(at, self); };
-            s.addChoices            = [&acc] { return acc.addChoices(); };
-            s.onAddService          = [&acc, self = &s](int id) { acc.addFrom(id, self); };
-            s.menus().hooks.signOut = [&acc](const std::string &key) { acc.signOut(key); };
+#ifdef __EMSCRIPTEN__ // the page signs in, before the app starts (web/shell.html)
+            s.onAddWorkspace = [&win](ui::PointF) {
+                shell::showMessage(
+                    win,
+                    "Add workspace",
+                    "The web version opens one workspace at a time. To use another one, close this "
+                    "tab and connect again."
+                );
+            };
+#else
+            s.onAddWorkspace = [&acc, self = &s](ui::PointF at) { acc.promptAdd(at, self); };
+#endif
+            s.addChoices                  = [&acc] { return acc.addChoices(); };
+            s.onAddService                = [&acc, self = &s](int id) { acc.addFrom(id, self); };
+            s.menus().hooks.signOut       = [&acc](const std::string &key) { acc.signOut(key); };
             s.menus().hooks.muteWorkspace = [&acc](const std::string &key, bool on) {
                 acc.setMuted(key, on);
             };
+#if !defined(__EMSCRIPTEN__) && !defined(MSGA_MOBILE) // one window is the whole screen there
             s.menus().hooks.moveWorkspace = [&acc](const std::string &key, int window) {
                 acc.moveWorkspace(key, window);
             };
+#endif
             s.windowOf            = [&acc](const std::string &key) { return acc.windowOf(key); };
             s.windowList          = [&acc] { return acc.windowList(); };
             s.onSwitchWorkspace   = [&acc](const std::string &key) { acc.switchTo(key); };
@@ -743,7 +745,7 @@ int main(int argc, char **argv) {
             };
             // A workspace in another window: its notification clicks and
             // quick-switcher picks open there.
-            s.windowFor = [&acc, self = &s](const std::string &key) -> shell::Shell       *{
+            s.windowFor = [&acc, self = &s](const std::string &key) -> shell::Shell * {
                 shell::Shell *o = acc.shellOf(key);
                 return o == self ? nullptr : o;
             };
@@ -841,6 +843,12 @@ int main(int argc, char **argv) {
     else {
         fake::FakeBackend *fb = demoBackend ? &*demoBackend : nullptr;
         model::Backend    &db = fb ? static_cast<model::Backend &>(*fb) : *demoClaude;
+        // No accounts in a demo: say so rather than ignore the button.
+        sh.onAddWorkspace     = [&win](ui::PointF) {
+            shell::showMessage(
+                win, "Add workspace", "This is a demo. Workspaces can't be added to it."
+            );
+        };
         if (demoClaude) { // as Accounts does for a workspace
             demoClaude->onError  = [&sh](const std::string &message) { sh.showError(message); };
             demoClaude->onUnsent = [&sh, &db](
@@ -866,7 +874,8 @@ int main(int argc, char **argv) {
             if (!openId.empty())
                 if (model::ConvRef c = store.findConversation(openId); c != model::kNoConv)
                     start = c;
-            sh.open(start);
+            if (!ui::kMobile || !openId.empty()) // a phone starts on the channel list
+                sh.open(start);
             if (!threadText.empty())
                 if (model::Ts root = fake::findTs(store, start, threadText))
                     sh.openThread(start, root);

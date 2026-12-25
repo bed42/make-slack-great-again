@@ -29,6 +29,7 @@
 #include <unordered_set>
 #include <utility>
 #include "prim/fn.h"
+#include "prim/sort.h"
 
 namespace slack {
 
@@ -921,7 +922,12 @@ void SlackBackend::Read::connectSettled() {
     refreshScheduled();
     loadEmoji();
     // The safety timer: min(15 s, the open-chat cadence).
-    const int tickMs = int((session ? 5'000 : 15'000) / speed);
+#ifdef __EMSCRIPTEN__
+    const bool often = true; // no socket in a browser: asking is all there is
+#else
+    const bool often = session;
+#endif
+    const int tickMs = int((often ? 5'000 : 15'000) / speed);
     tickTimer        = b._app.addTimer(std::max(tickMs, 1), true, [this] { tick(); });
 }
 
@@ -1820,7 +1826,7 @@ void SlackBackend::Read::fetchMissingDmUsers() {
         else if (c.kind == model::ConvKind::Group)
             members.insert(members.end(), c.members.begin(), c.members.end());
     }
-    std::stable_sort(dms.begin(), dms.end(), [](const auto &a, const auto &b) {
+    prim::sort(dms.begin(), dms.end(), [](const auto &a, const auto &b) {
         return a.first > b.first;
     });
     for (const auto &[latest, u] : dms)
@@ -1868,10 +1874,10 @@ void SlackBackend::Read::reprobeOffRoster(bool partners) {
         else if (it == probedAt.end() || t - last >= kUsersRefreshGapMs)
             due.emplace_back(last, id);
     }
-    std::sort(due.begin(), due.end());
+    prim::sort(due.begin(), due.end());
     if (due.size() > size_t(kMaxUserReprobes))
         due.resize(kMaxUserReprobes);
-    std::sort(peers.begin(), peers.end());
+    prim::sort(peers.begin(), peers.end());
     if (peers.size() > size_t(kMaxPartnerReprobes))
         peers.resize(kMaxPartnerReprobes);
     due.insert(due.end(), peers.begin(), peers.end());
@@ -1941,7 +1947,7 @@ void SlackBackend::Read::pollDmPresence() {
         if (c.kind == model::ConvKind::Dm && c.dmUser != kNoUser && c.dmUser != s.me)
             dms.emplace_back(c.latest, c.dmUser);
     }
-    std::sort(dms.begin(), dms.end(), [](const auto &a, const auto &b) {
+    prim::sort(dms.begin(), dms.end(), [](const auto &a, const auto &b) {
         return a.first > b.first;
     });
     // Partners users.getPresence won't answer for (Slack Connect): the
@@ -2652,7 +2658,7 @@ void SlackBackend::Read::loadThreadPages(ConvRef c, Ts root, bool live, Backend:
                 fetched.reserve(acc->replies.size());
                 for (const model::Message &x : acc->replies)
                     fetched.push_back(x.ts);
-                std::sort(fetched.begin(), fetched.end());
+                prim::sort(fetched.begin(), fetched.end());
                 for (const model::Message &m : *have)
                     if (!m.pending && !std::binary_search(fetched.begin(), fetched.end(), m.ts))
                         gone.push_back(m.ts);
@@ -2901,7 +2907,7 @@ void SlackBackend::Read::refreshCachedHead(ConvRef c, Ts cachedNewest) {
                     gone.push_back(m.ts);
             }
             for (Ts ts : gone)
-                s.removeMessage(c, ts);
+                s.removeMessage(c, ts, false); // off the channel's page: says nothing of a thread
             resolveAuthors(page);
             if (!page.empty()) {
                 Ts &base = baselineOf(c);
@@ -2948,7 +2954,12 @@ void SlackBackend::Read::tick() {
         pollWatches();
     // (2) The open chat; hidden, client.counts brings it forward when it
     // moves (applyActivity).
-    const int64_t fgGap = !session ? 60'000 : visible ? 5'000 : kHiddenOpenPollGapMs;
+#ifdef __EMSCRIPTEN__
+    const int64_t appGap = visible ? 10'000 : kHiddenOpenPollGapMs; // no socket in a browser
+#else
+    const int64_t appGap = 60'000; // the socket brings the news, this is the backstop
+#endif
+    const int64_t fgGap = !session ? appGap : visible ? 5'000 : kHiddenOpenPollGapMs;
     if (openConv != kNoConv && t - lastFg >= fgGap) {
         lastFg = t;
         pollConversation(openConv, true);
@@ -3027,7 +3038,7 @@ ConvRef SlackBackend::Read::nextBackgroundTarget() {
             cands.push_back(r);
     if (cands.empty())
         return kNoConv;
-    std::sort(cands.begin(), cands.end(), [this](ConvRef a, ConvRef b2) {
+    prim::sort(cands.begin(), cands.end(), [this](ConvRef a, ConvRef b2) {
         return s.conversation(a).latest > s.conversation(b2).latest;
     });
     bgIdx %= cands.size();
@@ -3145,7 +3156,7 @@ void SlackBackend::Read::applyActivity(
         else
             it->second = c;
     }
-    std::sort(moved.begin(), moved.end(), [](const Moved &a, const Moved &b2) {
+    prim::sort(moved.begin(), moved.end(), [](const Moved &a, const Moved &b2) {
         return a.now.latest > b2.now.latest;
     });
     int budget = kMaxDiffPolls;
@@ -3288,7 +3299,7 @@ void SlackBackend::Read::pollConversation(ConvRef c, bool foreground, Ts hint) {
                     gone.push_back(m.ts);
             }
             for (Ts ts : gone)
-                s.removeMessage(c, ts);
+                s.removeMessage(c, ts, false); // off the channel's page: says nothing of a thread
             // An open thread: its root's latest_reply moving is the cue to
             // re-read the replies. A root off the page is asked for alone.
             if (openThread) {
@@ -4089,6 +4100,10 @@ void SlackBackend::setWindowVisible(bool v) {
     // Shown again: the open chat and the presence dots at the next tick.
     if (v)
         r.lastFg = r.lastPresence = 0;
+#ifdef __EMSCRIPTEN__ // a page in the background stands still: catch up now
+    if (v && r.started)
+        r.later(0, [&r] { r.tick(); });
+#endif
 }
 
 // ── For the realtime half ───────────────────────────────────────────────────

@@ -83,6 +83,12 @@ struct Fake : fake::FakeBackend {
         ++broadcasts;
         send(conv, std::move(text), thread, std::move(done));
     }
+    void sendFilesBroadcast(
+        ConvRef conv, std::string text, Ts thread, std::vector<std::string> files, Done done
+    ) override {
+        ++fileBroadcasts;
+        sendWithFiles(conv, std::move(text), thread, std::move(files), std::move(done));
+    }
     void setPresence(bool away, Done done) override {
         if (presenceError.empty())
             return fake::FakeBackend::setPresence(away, std::move(done));
@@ -134,7 +140,7 @@ struct Fake : fake::FakeBackend {
         return c == suggestFor ? std::string("run the  tests\nagain") : std::string();
     }
     bool                 broadcast = false, huddles = false, schedule = false, gifs = true;
-    int                  broadcasts = 0;
+    int                  broadcasts = 0, fileBroadcasts = 0;
     ConvRef              suggestFor = kNoConv;
     std::string          membersError, lastBlocks;
     bool                 holdMembers = false;
@@ -619,8 +625,14 @@ TEST("sidebar footer: the presence toggle flips at once and settles on the servi
     CHECK(f.toggle()->tooltip().find("no official Slack app is connected") != std::string::npos);
     f.togglePresence();
     CHECK(f.showsHidden()); // optimistic
-    // The fake service keeps reporting automatic presence: back it goes.
-    REQUIRE(until([&] { return !f.showsHidden(); }));
+    REQUIRE(until([&] { return h.backend.selfPresence().manualAway; }));
+    CHECK(f.showsHidden());
+    CHECK(f.toggle()->tooltip().find("Hidden") == 0);
+    f.togglePresence(); // and visible again
+    CHECK_FALSE(f.showsHidden());
+    REQUIRE(until([&] { return !h.backend.selfPresence().manualAway; }));
+    CHECK_FALSE(f.showsHidden());
+    CHECK(f.toggle()->tooltip().find("no official Slack app is connected") != std::string::npos);
     CHECK_STR(f.avatarButton()->tooltip(), "Profile & status");
 }
 
@@ -983,6 +995,8 @@ TEST("files: the tab lists the conversation's files newest first; a click opens 
     const model::Ts replyTs = reply.ts;
     h.store.addMessage(general, std::move(reply));
     h.sh->showTab(shell::ConvTabs::kFiles);
+    goTo = buttonIn(buttonIn, &fp); // the page loaded again: new rows
+    REQUIRE(goTo != nullptr);
     CHECK_FALSE(goTo->visible());
     // A file in a reply: the reply, in its thread.
     REQUIRE(until([&] { return !fp.loading() && fp.file(0).id == "FREPLY"; }));
@@ -1398,12 +1412,14 @@ TEST("thread panel: the header buttons; the broadcast tick only where the servic
     CHECK(tc->send());
     CHECK(h.backend.broadcasts == 1);
     CHECK_FALSE(panel->broadcastWanted()); // one reply's worth
-    // Attachments rule it out until they are gone.
+    // With files attached too.
     panel->setBroadcastWanted(true);
     REQUIRE(tc->addAttachments({MSGA_TEST_ASSETS "/images/blog-hero.png"}) == 1);
-    CHECK_FALSE(panel->broadcastWanted());
-    tc->removeAttachment(0);
     CHECK(panel->broadcastWanted());
+    CHECK(tc->send());
+    CHECK(h.backend.fileBroadcasts == 1);
+    CHECK(h.backend.broadcasts == 1);
+    CHECK_FALSE(panel->broadcastWanted());
 }
 #endif
 

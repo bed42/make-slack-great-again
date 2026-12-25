@@ -1,3 +1,4 @@
+#include "ui/form_factor.h"
 #include "ui/widgets.h"
 
 #include "base/i18n.h"
@@ -14,9 +15,9 @@ using text::layoutPlain;
 
 } // namespace
 
-void paintFocusRing(const View &v, gfx::Painter &p, RectF r, float radius) {
+void paintFocusRing(const View &v, gfx::Painter &p, RectF r, float radius, C ring) {
     if (v.focused() && v.window() && v.window()->focusVisible())
-        p.strokeRoundRect(r, radius, 2, color(C::FocusRing));
+        p.strokeRoundRect(r, radius, 2, color(ring));
 }
 
 void fieldFrame(gfx::Painter &p, RectF r, float radius, C fill, C border, float borderW) {
@@ -425,6 +426,12 @@ void Clickable::paint(gfx::Painter &p) {
         p.fillRect(bounds(), color(c));
 }
 
+void Clickable::paintOver(gfx::Painter &p) {
+    // On the selected pill (any colour in a custom theme), its own ink.
+    const bool pill = checked() && _look.checked == C::SidebarSelected;
+    paintFocusRing(*this, p, bounds(), _look.radius, pill ? C::SidebarSelectedText : _look.ring);
+}
+
 void Clickable::activate() {
     if (onClick) {
         auto cb = onClick; // the handler may destroy this view
@@ -642,7 +649,7 @@ void Button::paint(gfx::Painter &p) {
 void Button::paintOver(gfx::Painter &p) {
     if (_kind == Kind::Tab && checked())
         p.fillRect({0, height() - 2, width(), 2}, color(C::Text));
-    paintFocusRing(*this, p, bounds(), _look.radius);
+    Clickable::paintOver(p);
 }
 
 // ── Badge ───────────────────────────────────────────────────────────────────
@@ -901,7 +908,7 @@ MenuItem &addMenuItem(
         if (d.id == id) {
             m.label = i18n::tr(alt && d.alt ? d.alt : d.label);
             m.icon  = d.icon;
-            if (d.hint)
+            if (!kMobile && d.hint) // no keyboard to press it on
                 m.hint = d.hint;
             break;
         }

@@ -10,6 +10,7 @@
 #include "base/file.h"
 #include "base/i18n.h"
 #include "base/mime.h"
+#include "base/process.h"
 #include "base/str.h"
 #include "base/time.h"
 #include "base/utf8.h"
@@ -33,6 +34,8 @@
 #include <cmath>
 #include <cstdio>
 #include "prim/fn.h"
+#include "prim/sort.h"
+#include "ui/form_factor.h"
 
 using namespace ui;
 namespace mention = screens::mention;
@@ -380,17 +383,18 @@ private:
         };
         const text::Style base = ui::pxFont(12, text::Weight::Regular, ui::color(C::TooltipText));
         text::Style       dim = base, bold = base;
-        dim.color              = ui::color(C::OnDarkDim);
-        bold.weight            = text::Weight::Bold;
-        bold.underline         = hovered();
+        dim.color      = ui::color(C::OnDarkDim);
+        bold.weight    = text::Weight::Bold;
+        bold.underline = hovered();
         // The native key hint for Shortcut::UndoSend ("Ctrl+Z", "⌘Z").
-        const std::string hint = " " + shortcuts::nativeKeys(shortcuts::Id::UndoSend);
-        _a                     = line(tr("Message sent"), base);
-        _dot                   = line("\xC2\xB7", dim);
-        _u                     = line(tr("Undo"), bold);
-        _k                     = line(hint, dim);
-        _w = 12 + _a->width() + 8 + _dot->width() + 8 + _u->width() + _k->width() + 12;
-        _h = 7 + std::max(_a->height(), _u->height()) + 7;
+        const std::string hint =
+            ui::kMobile ? std::string() : " " + shortcuts::nativeKeys(shortcuts::Id::UndoSend);
+        _a   = line(tr("Message sent"), base);
+        _dot = line("\xC2\xB7", dim);
+        _u   = line(tr("Undo"), bold);
+        _k   = line(hint, dim);
+        _w   = 12 + _a->width() + 8 + _dot->width() + 8 + _u->width() + _k->width() + 12;
+        _h   = 7 + std::max(_a->height(), _u->height()) + 7;
     }
     prim::Fn<void()>              _undo;
     std::unique_ptr<text::Layout> _a, _dot, _u, _k;
@@ -536,6 +540,7 @@ Composer::Composer(screens::Context &ctx, DraftStash &drafts) : _ctx(ctx), _draf
     write->setIcon(Icon::MessageCircle);
     write->setIconSize(16);
     write->style().noShrink();
+    _wfWrite       = write;
     write->onClick = [this] {
         showEditor(true);
         _edit->focus();
@@ -794,6 +799,10 @@ bool Composer::scheduleVisible() const {
     return _dropBtn->visible();
 }
 
+void Composer::paintOver(gfx::Painter &p) {
+    ui::paintFocusRing(*_edit, p, _box->frame(), 8);
+}
+
 bool Composer::editBannerShown() const {
     return _editBar->visible();
 }
@@ -871,7 +880,7 @@ bool Composer::keyDown(const Event &e) {
         ui::ScrollArea *target = wheel ? wheel : pageTarget;
         const bool      taken  = target->onEvent(page);
         if (jump && taken && target == pageTarget && _files.empty() && !_editTs)
-            pageTarget->focus();
+            window()->setFocus(pageTarget, true); // by a key: with its ring
         return taken;
     }
     // A suggested reply is taken with → or Tab from the empty editor.
@@ -1567,10 +1576,12 @@ bool Composer::send() {
         }
     }
     withdrawUndo(); // a new send supersedes the offer
-    const std::string              html  = _edit->empty() ? std::string() : _edit->html();
-    const std::vector<std::string> files = _files;
-    const bool broadcast = _files.empty() && _key.thread && broadcastWanted && broadcastWanted();
-    if (!_files.empty())
+    const std::string              html      = _edit->empty() ? std::string() : _edit->html();
+    const std::vector<std::string> files     = _files;
+    const bool                     broadcast = _key.thread && broadcastWanted && broadcastWanted();
+    if (!_files.empty() && broadcast)
+        _ctx.backend().sendFilesBroadcast(_key.conv, text, _key.thread, std::move(_files), nullptr);
+    else if (!_files.empty())
         _ctx.backend().sendWithFiles(_key.conv, text, _key.thread, std::move(_files), nullptr);
     else if (!composed.blocks.empty())
         _ctx.backend().sendBlocks(
@@ -1596,6 +1607,10 @@ bool Composer::send() {
 // ── Undo send ───────────────────────────────────────────────────────────────
 
 void Composer::offerUndo(const std::string &html, const std::vector<std::string> &files) {
+#ifdef __EMSCRIPTEN__             // the read-only trial sends nothing: no "Message sent" there
+    if (!base::isolatedStorage()) // (the demo does "send")
+        return;
+#endif
     // Only where messages can be deleted, never in agent sessions.
     if (_ctx.backend().isAgentSession(_key.conv) || !window())
         return;
@@ -2914,7 +2929,7 @@ void Composer::refreshCommands() {
     _cmdNames.clear();
     for (const auto &c : cmds)
         _cmdNames.push_back(c.name);
-    std::sort(cmds.begin(), cmds.end(), [](const auto &a, const auto &b) {
+    prim::sort(cmds.begin(), cmds.end(), [](const auto &a, const auto &b) {
         return a.name < b.name;
     });
     _cmdFolded.clear();
