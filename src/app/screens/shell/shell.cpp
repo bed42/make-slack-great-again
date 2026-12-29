@@ -24,6 +24,7 @@
 #include "screens/shell/canvas_page.h"
 #include "screens/shell/files_page.h"
 #include "screens/shell/canvas_viewer.h"
+#include "screens/shell/channel_details.h"
 #include "screens/shell/channel_dialogs.h"
 #include "screens/shell/context_menus.h"
 #include "screens/shell/header.h"
@@ -1655,6 +1656,9 @@ void Shell::buildTitleBar(View *parent) {
 // What is shown in the message list and the thread panel, built again: the
 // rows bake the time format, link previews and their text sizes in.
 void Shell::rebuildMessageViews() {
+    _topicLine->rebuild();
+    updateTopicLine();
+    _details->rebuild();
     if (_current == kNoConv)
         return;
 #ifdef MSGA_HAVE_MESSAGES
@@ -1793,7 +1797,10 @@ void Shell::buildMain(View *parent, bool flushEdges) {
 #else
     _header = _mainPane->add<ConvHeader>(_ctx, _avatars);
 #endif
-    _header->onSearch     = [this] { openSearch(); };
+    _header->onSearch   = [this] { openSearch(); };
+    _topicLine          = _mainPane->add<TopicLine>(_ctx);
+    _topicLine->onClick = [this] { detailsOpen() ? closeDetails() : openDetails(_current); };
+    _topicLine->setVisible(false);
     _tabs                 = _mainPane->add<ConvTabs>();
     _tabs->onSelect       = [this](int tab) { showTab(tab); };
     _tabs->onBookmarks    = [this] { showBookmarksMenu(); };
@@ -1921,7 +1928,7 @@ void Shell::buildMain(View *parent, bool flushEdges) {
         // The splitter: within the range ThreadBody lays the panel out in;
         // well past its widest, the panel takes the whole room.
         if (pressed) {
-            from = _thread->width();
+            from = body->thread->width();
             return;
         }
         const auto [lo, hi] = ThreadBody::range(body->avail());
@@ -1940,13 +1947,19 @@ void Shell::buildMain(View *parent, bool flushEdges) {
         setupComposer(*c);
     applyScheduleSend(); // the demo's backend is in place already
     _thread->style().width(float(_settings.threadWidth)).noShrink();
-    body->area       = areaHost;
-    body->splitter   = _splitter;
-    body->thread     = _thread;
-    body->savedWidth = &_settings.threadWidth;
+    _details = body->add<ChannelDetails>(_ctx);
+    _details->style().width(float(_settings.threadWidth)).noShrink();
+    _details->setVisible(false);
+    _details->onClose = [this] { closeDetails(); };
+    _details->onError = [this](const std::string &message) { showError(message); };
+    body->area        = areaHost;
+    body->splitter    = _splitter;
+    body->thread      = _thread;
+    body->savedWidth  = &_settings.threadWidth;
 
     body->onCoveringChanged = [this](bool on) {
         _thread->setCovering(on);
+        _details->setCovering(on);
         if (!on)
             return;
         // The messages went: their search with them, and a focus held there
@@ -1954,7 +1967,7 @@ void Shell::buildMain(View *parent, bool flushEdges) {
         // nowhere. A focus elsewhere (a dialog, the sidebar) stays put.
         _search->hideNow();
         Composer *c = _thread->composer;
-        if (!_win.focusView() && c->visible() && c->enabled())
+        if (!_win.focusView() && threadOpen() && c->visible() && c->enabled())
             c->edit().focus();
     };
     _splitter->setVisible(false);
@@ -2234,6 +2247,12 @@ void Shell::open(ConvRef conv) {
     _sidebar->select(conv);
     showCanvas(false);
     updateHeader();
+    if (detailsOpen()) { // it follows, where there is something to tell
+        if (_ctx.backend().about(conv))
+            _details->show(conv);
+        else
+            closeDetails();
+    }
     // The peer's presence now, not on the
     // poll's next round.
     if (const auto &c = _ctx.store().conversation(conv);
@@ -2279,6 +2298,9 @@ void Shell::leaveWorkspace() {
         closeThread(); // a leave path: the thread composer stashes its draft
     if (_thread)
         _thread->clear();
+    closeDetails();
+    if (_details)
+        _details->clear();
     _current = kNoConv;
     if (!_navSwitching)
         _pendingNav = {}; // a manual switch cancels a jump
@@ -2298,6 +2320,7 @@ void Shell::leaveWorkspace() {
 #endif
     _header->show(kNoConv);
     _header->setVisible(false);
+    _topicLine->setVisible(false);
     _tabs->setVisible(false);
     _huddleBanner->setVisible(false);
     _messages->setVisible(false);
@@ -2481,8 +2504,10 @@ void Shell::showMessageArea() {
         return;
     auto *body = static_cast<ThreadBody *>(_thread->parent());
     body->setFull(false);
-    if (body->narrow())
+    if (body->narrow()) {
         closeThread();
+        closeDetails();
+    }
 }
 
 static bool shown(const View *v) {
@@ -2556,6 +2581,8 @@ void Shell::closeThreadOnEscape() {
     View *f = _win.focusView();
     if (threadOpen() && (!f || _thread->isAncestorOf(f))) {
         closeThread();
+    } else if (detailsOpen() && (!f || _details->isAncestorOf(f))) {
+        closeDetails();               // an edit is kept
     } else if (_win.focusVisible()) { // the ring goes, and typing with it to the composer
         _win.setFocus(nullptr);
         if (_search->shown()) // over the composer
@@ -2683,11 +2710,17 @@ void Shell::focusPane(bool back) {
         _win.focusNext(back);
         return;
     }
-    View *const panes[] = {_sidebar, _messages, _composer, _thread, _thread->composer};
+    // The details' fields and buttons take turns, as in a dialog.
+    if (View *f = _win.focusView(); f && _details->isAncestorOf(f)) {
+        _win.focusNext(back);
+        return;
+    }
+    View *const panes[] = {_sidebar, _messages, _composer, _details, _thread, _thread->composer};
     View *const stops[] = {
         _sidebar,
         _composer->pageTarget,
         _composer->tabStop(),
+        _details->tabStop(),
         _thread->composer->pageTarget,
         _thread->composer->tabStop(),
     };
@@ -2711,6 +2744,7 @@ void Shell::focusPane(bool back) {
 void Shell::openThread(ConvRef conv, Ts root) {
     if (conv != _current)
         open(conv);
+    closeDetails();
     cancelMessageJump();
     _ctx.releaseUnread(conv, root); // opened again (see open)
     _thread->show(conv, root);      // stashes the previous thread's draft
@@ -2752,6 +2786,51 @@ void Shell::closeThread() {
     _ctx.backend().setActiveConversation(_current, 0);
     if constexpr (!kMobile)
         _composer->edit().focus();
+}
+
+bool Shell::detailsOpen() const {
+    return _details && _details->visible();
+}
+
+void Shell::openDetails(ConvRef conv) {
+    if (conv >= _ctx.store().conversationCount() || !_ctx.backend().about(conv))
+        return;
+    if (conv != _current)
+        open(conv);
+    if (conv != _current)
+        return;
+    closeThread();
+    _details->show(conv);
+    if (detailsOpen())
+        return;
+    static_cast<ThreadBody *>(_details->parent())->thread = _details;
+    _details->setVisible(true);
+    _splitter->setVisible(true);
+    if constexpr (kMobile)
+        syncThreadChrome();
+}
+
+void Shell::closeDetails() {
+    if (!detailsOpen())
+        return;
+    _details->leave();
+    auto *body = static_cast<ThreadBody *>(_details->parent());
+    body->setFull(false);
+    body->thread = _thread;
+    _details->setVisible(false);
+    _splitter->setVisible(false);
+    if constexpr (kMobile)
+        syncThreadChrome();
+    else if (_composer->visible())
+        _composer->edit().focus();
+}
+
+// The line under the title: the topic, if there is one and it is wanted.
+void Shell::updateTopicLine() {
+    const bool on = _current != kNoConv && _header->visible() && _settings.showTopic &&
+                    _topicLine->setTopic(_current);
+    if (_topicLine->visible() != on)
+        _topicLine->setVisible(on);
 }
 
 void Shell::setupComposer(Composer &c) {
@@ -2877,6 +2956,7 @@ void Shell::leaveConversationChrome(bool keepComposer) {
     _search->hideNow();
     if (threadOpen())
         closeThread();
+    closeDetails();
     _composer->setTarget(kNoConv, 0); // stashes the conversation's draft
     if (!keepComposer) {
         _composer->setVisible(false);
@@ -2884,6 +2964,7 @@ void Shell::leaveConversationChrome(bool keepComposer) {
     }
     _current = kNoConv;
     _header->setVisible(false);
+    _topicLine->setVisible(false);
     _tabs->setVisible(false);
     _huddleBanner->setVisible(false);
     _messages->setVisible(false);
@@ -3438,6 +3519,9 @@ void Shell::updateHeader() {
     if (_current == kNoConv)
         return;
     updateHuddleBanner();
+    updateTopicLine();
+    if (detailsOpen())
+        _details->refresh();
     const auto &c = _ctx.store().conversation(_current);
     _header->show(_current);
     // Canvases on every conversation but an app's DM (the tab is hidden for
@@ -5085,6 +5169,7 @@ void Shell::applySettings() {
             restore(); // never left hidden with no icon to bring it back
         _tray.reset();
     }
+    updateTopicLine();
     _lastTray = -1; // the tray picture may have changed
     updateAttention();
     // The settings are the app's: the other windows follow (main's hook
