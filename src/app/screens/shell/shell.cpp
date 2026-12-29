@@ -2796,7 +2796,9 @@ void Shell::openDetails(ConvRef conv) {
     if (conv >= _ctx.store().conversationCount() || !_ctx.backend().about(conv))
         return;
     if (conv != _current)
-        open(conv);
+        open(conv); // which asks for its texts too
+    else
+        _ctx.backend().refreshAbout(conv);
     if (conv != _current)
         return;
     closeThread();
@@ -3822,6 +3824,9 @@ void Shell::onChange(const model::Change &ch) {
         // the open chat's header and "Message …" follow.
         _header->refresh();
         _composer->refreshPlaceholder();
+        _topicLine->usersChanged();
+        if (detailsOpen())
+            _details->usersChanged();
         return;
     }
     // Read here or elsewhere: its notifications go (an attached
