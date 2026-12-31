@@ -204,7 +204,7 @@ void Shell::maybeNotify(
     if (c.isDirect() && st.directElsewhere())
         return; // another workspace lists it too, and announces it
     const Ts   root    = m.isReply() ? m.threadTs : 0;
-    const bool mention = st.mentionsMe(m.text);
+    const bool mention = (m.extra && m.extra->pinged) || st.mentionsMe(m.text);
     if (root && st.threadMuted(conv, root) && !mention)
         return;
     const bool followed  = root && be.threadFollowed(conv, root);

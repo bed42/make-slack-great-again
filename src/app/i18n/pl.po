@@ -291,7 +291,7 @@ msgstr "Claude Code nie odebrał wiadomości."
 msgid "Claude Code stopped before it answered."
 msgstr "Claude Code zatrzymał się przed udzieleniem odpowiedzi."
 
-#: src/app/claude/backend_manage.cpp src/app/claude/backend_send.cpp src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
+#: src/app/claude/backend_manage.cpp src/app/claude/backend_send.cpp src/app/discord/backend.cpp src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
 msgid "Couldn't send message: %1"
 msgstr "Nie udało się wysłać wiadomości: %1"
 
@@ -617,6 +617,82 @@ msgstr "Członek zespołu potrzebuje nazwy."
 msgid "That teammate is gone."
 msgstr "Ten członek zespołu zniknął."
 
+#: src/app/discord/backend.cpp
+msgid "You can't send messages in this channel."
+msgstr "Nie możesz wysyłać wiadomości na tym kanale."
+
+#: src/app/discord/backend.cpp
+msgid "This account isn't in that server any more."
+msgstr "To konto nie należy już do tego serwera."
+
+#: src/app/discord/backend.cpp
+msgid "Discord messages"
+msgstr "Wiadomości Discord"
+
+#: src/app/discord/backend.cpp
+msgid "added %1 to the group"
+msgstr "dodaje %1 do grupy"
+
+#: src/app/discord/backend.cpp
+msgid "removed %1 from the group"
+msgstr "usuwa %1 z grupy"
+
+#: src/app/discord/backend.cpp
+msgid "started a call"
+msgstr "rozpoczyna połączenie"
+
+#: src/app/discord/backend.cpp
+msgid "renamed the group to %1"
+msgstr "zmienia nazwę grupy na %1"
+
+#: src/app/discord/backend.cpp
+msgid "changed the group's picture"
+msgstr "zmienia obraz grupy"
+
+#: src/app/discord/backend.cpp
+msgid "pinned a message"
+msgstr "przypina wiadomość"
+
+#: src/app/discord/backend.cpp
+msgid "joined the server"
+msgstr "dołącza do serwera"
+
+#: src/app/discord/backend.cpp
+msgid "started a thread: %1"
+msgstr "rozpoczyna wątek: %1"
+
+#: src/app/discord/backend.cpp
+msgid "boosted the server"
+msgstr "ulepsza serwer"
+
+#: src/app/discord/backend.cpp
+msgid "Forwarded"
+msgstr "Przekazano dalej"
+
+#: src/app/discord/backend.cpp
+msgid "_This message can only be seen in Discord._"
+msgstr "_Tę wiadomość można zobaczyć tylko w Discordzie._"
+
+#: src/app/discord/backend.cpp src/app/screens/messages/thread_panel.cpp src/app/screens/shell/shell.cpp
+msgid "Thread"
+msgstr "Wątek"
+
+#: src/app/discord/backend.cpp src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
+msgid "Upload failed: %1"
+msgstr "Wysyłanie nieudane: %1"
+
+#: src/app/discord/backend.cpp
+msgid "This server's categories can only be changed in Discord."
+msgstr "Kategorie tego serwera można zmieniać tylko w Discordzie."
+
+#: src/app/discord/backend.cpp
+msgid "Discord has no starred conversations."
+msgstr "Discord nie ma rozmów oznaczonych gwiazdką."
+
+#: src/app/discord/backend.cpp
+msgid "Discord channels can't be left. You can mute this one instead."
+msgstr "Kanałów Discorda nie można opuścić. Możesz zamiast tego wyciszyć ten kanał."
+
 #: src/app/i18n/languages.cpp src/app/screens/common/downloads.cpp src/app/screens/messages/audio_card.cpp src/app/screens/messages/message_list.cpp src/app/update/updater.cpp
 msgid "Downloading %1"
 msgstr "Pobieranie %1"
@@ -728,10 +804,6 @@ msgstr "Nieprawidłowy adres URL serwera"
 #: src/app/llm/wire.cpp
 msgid "network error"
 msgstr "błąd sieci"
-
-#: src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
-msgid "Upload failed: %1"
-msgstr "Wysyłanie nieudane: %1"
 
 #: src/app/mattermost/backend.cpp
 msgid "Couldn't open the conversation: %1"
@@ -1690,10 +1762,6 @@ msgstr "Wiadomości: %1"
 #: src/app/screens/messages/thread_export.cpp
 msgid "Downloading thread…"
 msgstr "Pobieranie wątku…"
-
-#: src/app/screens/messages/thread_panel.cpp src/app/screens/shell/shell.cpp
-msgid "Thread"
-msgstr "Wątek"
 
 #: src/app/screens/messages/thread_panel.cpp
 msgid "Download thread as text"
@@ -4745,6 +4813,22 @@ msgstr "To konto nie należy do żadnego zespołu na tym serwerze."
 #: src/app/screens/shell/signin_dialogs.cpp
 msgid "Couldn't sign in: %1"
 msgstr "Nie udało się zalogować: %1"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Add Discord account"
+msgstr "Dodaj konto Discord"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Discord doesn't allow other apps to sign in to your account, and may suspend an account that uses one. Try this with a spare account, not one you can't lose."
+msgstr "Discord nie pozwala innym aplikacjom logować się na Twoje konto i może zawiesić konto, które z takiej korzysta. Wypróbuj to na zapasowym koncie, a nie na takim, którego nie możesz stracić."
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Your direct messages and each of your servers are added as workspaces. msga keeps the token on this computer and sends it only to Discord. It gives full access to your account: never share it."
+msgstr "Twoje wiadomości bezpośrednie i każdy z Twoich serwerów zostaną dodane jako obszary robocze. msga przechowuje token na tym komputerze i wysyła go tylko do Discorda. Daje on pełny dostęp do Twojego konta: nigdy go nie udostępniaj."
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Paste your account's token."
+msgstr "Wklej token swojego konta."
 
 #: src/app/screens/shell/signin_dialogs.cpp
 msgid "OK"

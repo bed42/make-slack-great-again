@@ -409,7 +409,7 @@ public:
     // where it stands for the service (the emoji picker's custom emoji):
     // screens/common/service_mark.h maps it to the icon, so a new service
     // adds itself here and its logo there.
-    enum class Service : uint8_t { Other, Slack, Mattermost };
+    enum class Service : uint8_t { Other, Slack, Mattermost, Discord };
     virtual Service service() const { return Service::Other; }
 
     // How I look to others: phantom away = away only
@@ -747,7 +747,7 @@ public:
     // and its thread's root (0: not a reply). False, `done` never called,
     // when the URL isn't one of this workspace's; else `done` once, with an
     // error when it can't be found. Default: none are (Slack's links go
-    // through the shell's own parser; only Mattermost resolves its own).
+    // through the shell's own parser; Mattermost and Discord resolve theirs).
     struct LinkTarget {
         ConvRef conv = kNoConv;
         Ts      ts = 0, thread = 0;

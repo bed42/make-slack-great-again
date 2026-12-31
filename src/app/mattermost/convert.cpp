@@ -2,9 +2,8 @@
 
 #include "app/claude/render.h"
 #include "app/mrkdwn/mrkdwn.h"
+#include "app/mrkdwn/to_markdown.h"
 #include "base/str.h"
-
-#include <vector>
 
 namespace mattermost {
 
@@ -70,60 +69,6 @@ constexpr Tone kTones[] = {
     {"_dark_skin_tone", '6'},
 };
 
-bool asciiPunct(char c) {
-    return (c >= '!' && c <= '/') || (c >= ':' && c <= '@') || (c >= '[' && c <= '`') ||
-           (c >= '{' && c <= '~');
-}
-
-// Markdown's backslash escapes ("\_", "\*": the character itself, never a
-// mark) outside code, each as a private-use character (U+E000 + the ASCII
-// code) that the renderer passes through untouched; restoreEscapes makes
-// them msga's literal "&#NN;" references afterwards.
-std::string protectEscapes(std::string_view md) {
-    std::string out;
-    out.reserve(md.size());
-    bool         fence = false, span = false;
-    const size_t n = md.size();
-    for (size_t i = 0; i < n; ++i) {
-        const char c = md[i];
-        if (c == '`' && i + 2 < n && md[i + 1] == '`' && md[i + 2] == '`') {
-            fence = !fence;
-            out.append("```");
-            i += 2;
-            continue;
-        }
-        if (!fence && c == '`')
-            span = !span;
-        if (!fence && !span && c == '\\' && i + 1 < n && asciiPunct(md[i + 1])) {
-            const unsigned char p = static_cast<unsigned char>(md[++i]);
-            out += char(0xEE);
-            out += char(0x80 | (p >> 6));
-            out += char(0x80 | (p & 0x3F));
-            continue;
-        }
-        out += c;
-    }
-    return out;
-}
-
-std::string restoreEscapes(const std::string &s) {
-    std::string out;
-    out.reserve(s.size());
-    for (size_t i = 0; i < s.size(); ++i) {
-        const unsigned char b = static_cast<unsigned char>(s[i]);
-        if (b == 0xEE && i + 2 < s.size() &&
-            (static_cast<unsigned char>(s[i + 1]) & 0xFE) == 0x80) {
-            const int p = ((static_cast<unsigned char>(s[i + 1]) & 1) << 6) |
-                          (static_cast<unsigned char>(s[i + 2]) & 0x3F);
-            out += str::concat({"&#", str::number(p), ";"});
-            i += 2;
-            continue;
-        }
-        out += s[i];
-    }
-    return out;
-}
-
 // ":name_light_skin_tone:" in text → ":name::skin-tone-2:".
 std::string tonesToMsga(std::string s) {
     for (const Tone &t : kTones) {
@@ -155,7 +100,7 @@ std::string emojiToMattermost(std::string_view name) {
 }
 
 std::string toMrkdwn(std::string_view markdown, const Names &names) {
-    const std::string rendered = claude::renderMarkdown(protectEscapes(markdown));
+    const std::string rendered = claude::renderMarkdown(mrkdwn::protectEscapes(markdown));
     std::string       out;
     out.reserve(rendered.size() + 16);
     bool         fence = false, span = false, token = false;
@@ -203,148 +148,31 @@ std::string toMrkdwn(std::string_view markdown, const Names &names) {
         }
         out += c;
     }
-    return tonesToMsga(restoreEscapes(out));
+    return tonesToMsga(mrkdwn::restoreEscapes(out));
 }
 
 std::string toMarkdown(std::string_view mrkdwnText, const Names &names) {
-    const mrkdwn::Rich rich = mrkdwn::parse(mrkdwnText);
-    const std::string &text = rich.text;
-    using K                 = mrkdwn::Kind;
-    // Where each entity opens; replacing ones (mentions, emoji, bare links)
-    // stand for their whole range, wrappers close where they end.
-    std::vector<std::vector<const mrkdwn::Entity *>> opens(text.size() + 1);
-    for (const mrkdwn::Entity &e : rich.entities)
-        if (e.start <= text.size())
-            opens[e.start].push_back(&e);
-    std::string                         out;
-    std::vector<const mrkdwn::Entity *> stack; // open wrappers, innermost last
-    int                                 quote = 0;
-    size_t                              i     = 0;
-    while (i <= text.size()) {
-        // Close what ends here, innermost first.
-        while (!stack.empty() && stack.back()->end() <= i) {
-            const mrkdwn::Entity &e = *stack.back();
-            stack.pop_back();
+    using K         = mrkdwn::Kind;
+    std::string out = mrkdwn::toMarkdown(
+        mrkdwnText, [&names](const mrkdwn::Entity &e, std::string_view shown) -> std::string {
             switch (e.kind) {
-            case K::Bold:
-                out += "**";
-                break;
-            case K::Italic:
-                out += '_';
-                break;
-            case K::Strike:
-                out += "~~";
-                break;
-            case K::Code:
-                out += '`';
-                break;
-            case K::Pre:
-                if (!out.empty() && out.back() != '\n')
-                    out += '\n';
-                out += "```";
-                if (i < text.size() && text[i] != '\n') // text after it: a line of its own
-                    out += '\n';
-                break;
-            case K::Link:
-                if (text.compare(e.start, e.length, e.data) != 0)
-                    out += "](" + e.data + ")";
-                break;
-            case K::Quote:
-                --quote;
-                break;
-            default:
-                break;
-            }
-        }
-        if (i == text.size())
-            break;
-        bool replaced = false;
-        for (const mrkdwn::Entity *e : opens[i]) {
-            std::string token;
-            switch (e->kind) {
             case K::User: {
-                const std::string u = names.username ? names.username(e->data) : std::string();
-                token               = u.empty() ? text.substr(e->start, e->length) : "@" + u;
-                break;
+                const std::string u = names.username ? names.username(e.data) : std::string();
+                return u.empty() ? std::string(shown) : "@" + u;
             }
             case K::Channel: {
-                const std::string s =
-                    names.channelSlug ? names.channelSlug(e->data) : std::string();
-                token = s.empty() ? text.substr(e->start, e->length) : "~" + s;
-                break;
+                const std::string c = names.channelSlug ? names.channelSlug(e.data) : std::string();
+                return c.empty() ? std::string(shown) : "~" + c;
             }
             case K::Here:
-                token = e->data.empty() || e->data == "here" ? "@here" : "@all";
-                break;
+                return e.data.empty() || e.data == "here" ? "@here" : "@all";
             case K::ChannelCmd:
-                token = "@channel";
-                break;
-            case K::Emoji:
-            case K::Usergroup:
-            case K::MessageLink:
-                token = text.substr(e->start, e->length);
-                break;
-            case K::Link:
-                if (text.compare(e->start, e->length, e->data) == 0) {
-                    token = e->data;
-                    break;
-                }
-                out += '[';
-                stack.push_back(e);
-                continue;
-            case K::Bold:
-                out += "**";
-                stack.push_back(e);
-                continue;
-            case K::Italic:
-                out += '_';
-                stack.push_back(e);
-                continue;
-            case K::Strike:
-                out += "~~";
-                stack.push_back(e);
-                continue;
-            case K::Code:
-                out += '`';
-                stack.push_back(e);
-                continue;
-            case K::Pre:
-                if (!out.empty() && out.back() != '\n')
-                    out += '\n';
-                out += "```";
-                if (e->start >= text.size() || text[e->start] != '\n')
-                    out += '\n';
-                stack.push_back(e);
-                continue;
-            case K::Quote:
-                if (!out.empty() && out.back() != '\n') // the parser keeps no newline before it
-                    out += '\n';
-                out += "> ";
-                ++quote;
-                stack.push_back(e);
-                continue;
-            case K::Underline:
-                stack.push_back(e);
-                continue;
+                return "@channel";
+            default:
+                return std::string(shown);
             }
-            out += token;
-            i        = e->end();
-            replaced = true;
-            break;
         }
-        if (replaced)
-            continue;
-        const char c = text[i++];
-        out += c;
-        if (c == '\n' && quote > 0)
-            out += "> ";
-    }
-    // A quote's range takes its line break along: an empty quoted line, or a
-    // break the message didn't end with, goes.
-    if (out.size() >= 3 && out.compare(out.size() - 3, 3, "\n> ") == 0)
-        out.resize(out.size() - 3);
-    if (!out.empty() && out.back() == '\n' && (mrkdwnText.empty() || mrkdwnText.back() != '\n'))
-        out.pop_back();
+    );
     // ":+1::skin-tone-2:" (the parser sees two emoji) → ":+1_light_skin_tone:".
     for (const Tone &t : kTones) {
         const std::string from = std::string("::skin-tone-") + t.n + ":";

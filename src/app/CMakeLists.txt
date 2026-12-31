@@ -15,6 +15,7 @@ add_library(msga_app_core STATIC
     identity.cpp
     mrkdwn/mrkdwn.cpp
     mrkdwn/markdown.cpp
+    mrkdwn/to_markdown.cpp
     mrkdwn/link_labels.cpp
     mrkdwn/emoji.cpp
     mrkdwn/smileys.cpp
@@ -90,9 +91,11 @@ endif()
 # msga_app_claude — the Claude Code workspace (claude/CMakeLists.txt).
 add_subdirectory(claude)
 
-# msga_app_mattermost — the Mattermost workspace (Multibackend builds only).
+# msga_app_mattermost, msga_app_discord — the Mattermost and Discord
+# workspaces (Multibackend builds only).
 if(MSGA_MULTIBACKEND)
     add_subdirectory(mattermost)
+    add_subdirectory(discord)
 endif()
 
 # msga_app_llm — AI providers and what is asked of them (llm/CMakeLists.txt).

@@ -18,6 +18,7 @@ inline std::optional<gfx::Icon> serviceMark(model::Backend::Service s) {
         return gfx::Icon::SlackMark;
     case model::Backend::Service::Mattermost:
         return gfx::Icon::MattermostMark;
+    case model::Backend::Service::Discord:
     case model::Backend::Service::Other:
         break;
     }
