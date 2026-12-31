@@ -4931,6 +4931,22 @@ msgid "Your direct messages and each of your servers are added as workspaces. ms
 msgstr "Twoje wiadomości bezpośrednie i każdy z Twoich serwerów zostaną dodane jako obszary robocze. msga przechowuje token na tym komputerze i wysyła go tylko do Discorda. Daje on pełny dostęp do Twojego konta: nigdy go nie udostępniaj."
 
 #: src/app/screens/shell/signin_dialogs.cpp
+msgid "How to get your token"
+msgstr "Jak uzyskać token"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid ""
+"1. Sign in at discord.com in a browser, and open its developer tools (in Safari, first turn on \"Show features for web developers\" under Settings, Advanced).\n"
+"2. In the Network tab, type \"api\" in the filter, then open any channel in Discord.\n"
+"3. Select a request in the list, such as \"messages\", and look for \"Authorization\" under its request headers.\n"
+"4. Copy that value and paste it here."
+msgstr ""
+"1. Zaloguj się na discord.com w przeglądarce i otwórz jej narzędzia dla programistów (w Safari najpierw włącz funkcje dla twórców witryn w Ustawieniach, w sekcji Zaawansowane).\n"
+"2. Na karcie sieci wpisz „api” w filtrze, a potem otwórz dowolny kanał w Discordzie.\n"
+"3. Wybierz z listy żądanie, na przykład „messages”, i znajdź „Authorization” w jego nagłówkach.\n"
+"4. Skopiuj tę wartość i wklej ją tutaj."
+
+#: src/app/screens/shell/signin_dialogs.cpp
 msgid "Paste your account's token."
 msgstr "Wklej token swojego konta."
 
