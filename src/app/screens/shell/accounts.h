@@ -26,6 +26,9 @@
 namespace claude {
 class Links;
 }
+namespace discord {
+class Session;
+}
 namespace mattermost {
 class Session;
 }
@@ -81,6 +84,8 @@ public:
 #ifdef MSGA_MULTIBACKEND
     // A Mattermost server: every team of the account becomes a workspace.
     void connectMattermost(uint32_t to = 0);
+    // A Discord account: its direct messages and each of its servers.
+    void connectDiscord(uint32_t to = 0);
 #endif
     // OAuth with app keys ("Use app keys (OAuth) instead").
     void loginWithAppKeys(uint32_t to = 0);
@@ -243,6 +248,10 @@ private:
     // A Mattermost account's on each server: its teams share it (one
     // socket, the DMs in every team), held by their backends.
     std::vector<std::weak_ptr<mattermost::Session>> _mattermostSessions;
+    // The same for a Discord account: one gateway connection.
+    std::vector<std::weak_ptr<discord::Session>>    _discordSessions;
+    // Signed in: one account's workspaces kept, the first shown.
+    void adoptRecords(std::vector<auth::WorkspaceRecord> recs, uint32_t to);
 #endif
     std::unique_ptr<claude::Links> _links;
 

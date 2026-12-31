@@ -14,6 +14,8 @@
 #include "app/slack/socket_mode.h"
 #include "app/slack/web_api.h"
 #ifdef MSGA_MULTIBACKEND
+#include "app/discord/backend.h"
+#include "app/discord/session.h"
 #include "app/mattermost/backend.h"
 #include "app/mattermost/session.h"
 #endif
@@ -50,7 +52,7 @@ constexpr int kRetryMs   = 15000; // offline at start: try again
 // not a burst on top of the others'.
 constexpr int kStaggerMs = 1500;
 
-enum : int { kAddSlack = 1, kAddClaudeCode, kAddMattermost };
+enum : int { kAddSlack = 1, kAddClaudeCode, kAddMattermost, kAddDiscord };
 
 // The services this build runs (a Standard build keeps the records of a
 // Multibackend one's other services, but can't open them).
@@ -58,7 +60,7 @@ bool knownService(const std::string &service) {
     if (service == slack::kService || service == claude::kService)
         return true;
 #ifdef MSGA_MULTIBACKEND
-    if (service == mattermost::kService)
+    if (service == mattermost::kService || service == discord::kService)
         return true;
 #endif
     return false;
@@ -418,6 +420,7 @@ std::vector<ui::MenuItem> Accounts::addChoices() const {
     items.push_back(cc);
 #ifdef MSGA_MULTIBACKEND
     items.push_back({kAddMattermost, "Mattermost"});
+    items.push_back({kAddDiscord, "Discord"});
 #endif
     return items;
 }
@@ -432,6 +435,8 @@ void Accounts::add(int id, uint32_t to) {
 #ifdef MSGA_MULTIBACKEND
         else if (id == kAddMattermost)
             connectMattermost(to);
+        else if (id == kAddDiscord)
+            connectDiscord(to);
 #endif
     });
 }
@@ -493,19 +498,37 @@ void Accounts::connectClaudeCode(uint32_t to) {
 void Accounts::connectMattermost(uint32_t to) {
     showMattermostSignInDialog(
         _ctx, windowFor(to), _client, [this, to](std::vector<mattermost::Credentials> creds) {
-            if (creds.empty())
-                return;
-            std::vector<std::string> keys;
+            std::vector<auth::WorkspaceRecord> recs;
             for (const auto &c : creds)
-                keys.push_back(saveNew(mattermost::toRecord(c), to));
-            _store.setActive(keys.front());
-            for (const auto &k : keys)
-                restart(k); // signed in again: a running one starts over on its new token
-            activate(keys.front());
-            for (size_t i = 1; i < keys.size(); ++i) // the other teams run in the background
-                ensure(keys[i]);
+                recs.push_back(mattermost::toRecord(c));
+            adoptRecords(std::move(recs), to);
         }
     );
+}
+
+void Accounts::connectDiscord(uint32_t to) {
+    showDiscordSignInDialog(
+        _ctx, windowFor(to), _client, [this, to](std::vector<discord::Credentials> creds) {
+            std::vector<auth::WorkspaceRecord> recs;
+            for (const auto &c : creds)
+                recs.push_back(discord::toRecord(c));
+            adoptRecords(std::move(recs), to);
+        }
+    );
+}
+
+void Accounts::adoptRecords(std::vector<auth::WorkspaceRecord> recs, uint32_t to) {
+    if (recs.empty())
+        return;
+    std::vector<std::string> keys;
+    for (auto &rec : recs)
+        keys.push_back(saveNew(std::move(rec), to));
+    _store.setActive(keys.front());
+    for (const auto &k : keys)
+        restart(k); // signed in again: a running one starts over on its new token
+    activate(keys.front());
+    for (size_t i = 1; i < keys.size(); ++i) // the others run in the background
+        ensure(keys[i]);
 }
 #endif
 
@@ -807,6 +830,16 @@ Accounts::Running *Accounts::ensure(const std::string &key) {
         backend->setWindowVisible(home(key).shell->windowVisible());
         r->mattermost = backend.get();
         r->backend    = std::move(backend);
+    } else if (rec->service == discord::kService) {
+        const discord::Credentials creds   = discord::fromRecord(*rec);
+        auto                       backend = std::make_unique<discord::Backend>(
+            st, pa, _client, creds, discord::Session::forAccount(_discordSessions, pa, creds)
+        );
+        const std::string cached = iconCachePath(pa, rec->iconUrl);
+        st.workspaceIcon         = !cached.empty() && file::exists(cached) ? cached : std::string();
+        backend->onAuthLost = [this, serial](const std::string &error) { authLost(serial, error); };
+        backend->onError    = onError;
+        r->backend          = std::move(backend);
     }
 #endif
     else {
@@ -1452,6 +1485,9 @@ void Accounts::signOut(const std::string &key) {
                        mattermost::directScope(mattermost::fromRecord(r)) == scope;
             }))
             _shell.forgetSidebarPrefs(scope);
+    } else if (rec->service == discord::kService) {
+        if (const auto c = discord::fromRecord(*rec); c.guildId.empty())
+            _shell.forgetSidebarPrefs(discord::directScope(c));
     }
 #endif
     _store.remove(k);

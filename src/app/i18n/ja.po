@@ -289,7 +289,7 @@ msgstr "Claude Code がメッセージを受け取りませんでした。"
 msgid "Claude Code stopped before it answered."
 msgstr "Claude Codeは回答する前に停止しました。"
 
-#: src/app/claude/backend_manage.cpp src/app/claude/backend_send.cpp src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
+#: src/app/claude/backend_manage.cpp src/app/claude/backend_send.cpp src/app/discord/backend.cpp src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
 msgid "Couldn't send message: %1"
 msgstr "メッセージを送信できませんでした: %1"
 
@@ -611,6 +611,90 @@ msgstr "チームメイトには名前が必要です。"
 msgid "That teammate is gone."
 msgstr "そのチームメイトはもういません。"
 
+#: src/app/discord/backend.cpp
+msgid "You can't send messages in this channel."
+msgstr "このチャンネルではメッセージを送信できません。"
+
+#: src/app/discord/backend.cpp
+msgid "This account isn't in that server any more."
+msgstr "このアカウントはもうそのサーバーに参加していません。"
+
+#: src/app/discord/backend.cpp
+msgid "Discord messages"
+msgstr "Discordのメッセージ"
+
+#: src/app/discord/backend.cpp
+msgid "added %1 to the group"
+msgstr "%1をグループに追加しました"
+
+#: src/app/discord/backend.cpp
+msgid "removed %1 from the group"
+msgstr "%1をグループから削除しました"
+
+#: src/app/discord/backend.cpp
+msgid "started a call"
+msgstr "通話を開始しました"
+
+#: src/app/discord/backend.cpp
+msgid "renamed the group to %1"
+msgstr "グループ名を%1に変更しました"
+
+#: src/app/discord/backend.cpp
+msgid "changed the group's picture"
+msgstr "グループの画像を変更しました"
+
+#: src/app/discord/backend.cpp
+msgid "pinned a message"
+msgstr "メッセージをピン留めしました"
+
+#: src/app/discord/backend.cpp
+msgid "joined the server"
+msgstr "サーバーに参加しました"
+
+#: src/app/discord/backend.cpp
+msgid "started a thread: %1"
+msgstr "スレッドを開始しました: %1"
+
+#: src/app/discord/backend.cpp
+msgid "boosted the server"
+msgstr "サーバーをブーストしました"
+
+#: src/app/discord/backend.cpp
+msgid "Forwarded"
+msgstr "転送済み"
+
+#: src/app/discord/backend.cpp
+msgid "_This message can only be seen in Discord._"
+msgstr "_このメッセージはDiscordでのみ表示できます。_"
+
+#: src/app/discord/backend.cpp src/app/screens/messages/thread_panel.cpp src/app/screens/shell/shell.cpp
+msgid "Thread"
+msgstr "スレッド"
+
+#: src/app/discord/backend.cpp src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
+msgid "Upload failed: %1"
+msgstr "アップロードに失敗しました: %1"
+
+#: src/app/discord/backend.cpp
+msgid "This server's categories can only be changed in Discord."
+msgstr "このサーバーのカテゴリはDiscordでのみ変更できます。"
+
+#: src/app/discord/backend.cpp
+msgid "Discord has no starred conversations."
+msgstr "Discordにはスター付きの会話はありません。"
+
+#: src/app/discord/backend.cpp
+msgid "Discord channels can't be left. You can mute this one instead."
+msgstr "Discordのチャンネルからは退出できません。代わりにミュートできます。"
+
+#: src/app/discord/backend.cpp src/app/mattermost/backend.cpp
+msgid "Channel name"
+msgstr "チャンネル名"
+
+#: src/app/discord/backend.cpp
+msgid "Channel topic"
+msgstr "チャンネルのトピック"
+
 #: src/app/i18n/languages.cpp src/app/screens/common/downloads.cpp src/app/screens/messages/audio_card.cpp src/app/screens/messages/message_list.cpp src/app/update/updater.cpp
 msgid "Downloading %1"
 msgstr "%1をダウンロード中"
@@ -723,10 +807,6 @@ msgstr "サーバーのURLが無効です"
 msgid "network error"
 msgstr "ネットワークエラー"
 
-#: src/app/mattermost/backend.cpp src/app/slack/slack_actions.cpp
-msgid "Upload failed: %1"
-msgstr "アップロードに失敗しました: %1"
-
 #: src/app/mattermost/backend.cpp
 msgid "Couldn't open the conversation: %1"
 msgstr "会話を開けませんでした: %1"
@@ -734,10 +814,6 @@ msgstr "会話を開けませんでした: %1"
 #: src/app/mattermost/backend.cpp
 msgid "Header"
 msgstr "ヘッダー"
-
-#: src/app/mattermost/backend.cpp
-msgid "Channel name"
-msgstr "チャンネル名"
 
 #: src/app/mattermost/backend.cpp
 msgid "Channel header"
@@ -1696,10 +1772,6 @@ msgstr "メッセージ数: %1"
 #: src/app/screens/messages/thread_export.cpp
 msgid "Downloading thread…"
 msgstr "スレッドをダウンロード中…"
-
-#: src/app/screens/messages/thread_panel.cpp src/app/screens/shell/shell.cpp
-msgid "Thread"
-msgstr "スレッド"
 
 #: src/app/screens/messages/thread_panel.cpp
 msgid "Download thread as text"
@@ -4805,6 +4877,22 @@ msgstr "このアカウントはそのサーバーのどのチームにも参加
 #: src/app/screens/shell/signin_dialogs.cpp
 msgid "Couldn't sign in: %1"
 msgstr "サインインできませんでした: %1"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Add Discord account"
+msgstr "Discordアカウントを追加"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Discord doesn't allow other apps to sign in to your account, and may suspend an account that uses one. Try this with a spare account, not one you can't lose."
+msgstr "Discordは他のアプリからのアカウントへのサインインを許可しておらず、使用したアカウントを停止することがあります。失って困るアカウントではなく、予備のアカウントでお試しください。"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Your direct messages and each of your servers are added as workspaces. msga keeps the token on this computer and sends it only to Discord. It gives full access to your account: never share it."
+msgstr "ダイレクトメッセージと各サーバーがワークスペースとして追加されます。msgaはトークンをこのコンピューターに保存し、Discordにのみ送信します。トークンがあればアカウントを完全に操作できるため、決して共有しないでください。"
+
+#: src/app/screens/shell/signin_dialogs.cpp
+msgid "Paste your account's token."
+msgstr "アカウントのトークンを貼り付けてください。"
 
 #: src/app/screens/shell/status_dialog.cpp
 msgid "Don't clear"

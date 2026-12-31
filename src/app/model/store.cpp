@@ -999,7 +999,7 @@ bool Store::reactedByMe(const Reaction &r) const {
 bool Store::mentions(const Message &m) const {
     if (answersAreMentions)
         return m.subtype() != "progress";
-    return mentionsMe(m.text);
+    return (m.extra && m.extra->pinged) || mentionsMe(m.text);
 }
 
 void Store::recountUnread(Conversation &c) {
