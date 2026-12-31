@@ -154,7 +154,7 @@ void Session::open() {
     const bool resume = !_id.empty() && !_resumeUrl.empty();
     _ws->open(
         str::concat({resume ? _resumeUrl : _gateway, "/?v=9&encoding=json"}),
-        {{"User-Agent", kUserAgent}}
+        {{"User-Agent", "Mozilla/5.0"}} // net's own, which Linux's sockets don't send
     );
 }
 
@@ -223,8 +223,8 @@ void Session::identify() {
         w.key("token").value(_token);
         w.key("properties").beginObject();
         w.key("os").value("");
-        w.key("browser").value(kUserAgent);
-        w.key("device").value(kUserAgent);
+        w.key("browser").value(kClientName);
+        w.key("device").value(kClientName);
         w.endObject();
         w.key("compress").value(false);
         w.endObject();
