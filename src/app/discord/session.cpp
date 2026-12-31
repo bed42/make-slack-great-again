@@ -18,6 +18,8 @@ constexpr int kInvalidRetryMs = 3000; // Discord asks for 1 to 5 s
 constexpr int kCloseToResume  = 4000;
 constexpr int kCloseBadToken  = 4004;
 
+constexpr int kCloseMs = 200;
+
 // The gateway's opcodes.
 enum Op {
     kDispatch     = 0,
@@ -183,8 +185,10 @@ void Session::reopen(int delayMs) {
     // and nothing would be left to resume. The socket itself goes in the
     // timer, not inside its own callback.
     _closing = true;
-    if (_ws && _ws->isOpen())
+    if (_ws && _ws->isOpen()) {
         _ws->close(kCloseToResume);
+        delayMs = std::max(delayMs, kCloseMs); // it is still to go out
+    }
     _openTimer = _app.addTimer(delayMs, false, [this] {
         _openTimer = 0;
         _ws.reset();
