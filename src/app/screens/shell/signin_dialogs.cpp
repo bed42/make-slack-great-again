@@ -449,105 +449,6 @@ private:
     bool                  _useToken = false, _busy = false;
     std::shared_ptr<char> _alive = std::make_shared<char>(0); // the answer finds the dialog
 };
-
-class DiscordSignInDialog final : public Dialog {
-public:
-    DiscordSignInDialog(
-        plat::App &app, net::Client &client, prim::Fn<void(std::vector<discord::Credentials>)> added
-    )
-        : Dialog(tr("Add Discord account"), 560), _app(app), _client(client),
-          _added(std::move(added)) {
-        View *c = content();
-        c->style().spacing(12);
-        styledLabel(
-            c,
-            tr("Discord doesn't allow other apps to sign in to your account, and may suspend an "
-               "account that uses one. Try this with a spare account, not one you can't lose."),
-            pxFont(15, text::Weight::Regular, color(C::FormError))
-        );
-        styledLabel(
-            c,
-            tr("Your direct messages and each of your servers are added as workspaces. msga keeps "
-               "the token on this computer and sends it only to Discord. It gives full access to "
-               "your account: never share it."),
-            pxFont(15, text::Weight::Regular, color(C::FormText))
-        );
-        _token = c->add<TextField>(std::string(), TextField::Size::Small);
-        _token->setPrefix(tr("Token"));
-        _token->setMasked(true, true);
-        _token->onReturn = [this] { submit(); };
-        _status          = c->add<Label>();
-        _status->setVisible(false);
-        _submit          = makeButton(tr("Add workspace"), V::Primary);
-        _submit->onClick = [this] { submit(); };
-        addButtonRow(_submit, makeButton(tr("Cancel"), V::Secondary));
-        _token->edit().focus();
-    }
-
-private:
-    void submit() {
-        if (_run)
-            return;
-        std::string token(str::trim(_token->text()));
-        if (token.size() > 1 && token.front() == '"' && token.back() == '"') // copied with quotes
-            token = token.substr(1, token.size() - 2);
-        if (token.empty())
-            return setStatus(tr("Paste your account's token."), true);
-        setBusy(true);
-        setStatus(tr("Signing in\xE2\x80\xA6"), false);
-        // Gone with the dialog, its answer too.
-        _run = std::make_unique<discord::Calls>(_app, _client, discord::kServer, token);
-        discord::signIn(
-            *_run, token, [this](std::vector<discord::Credentials> creds, std::string error) {
-                if (error.empty()) {
-                    auto fn = _added;
-                    // Not inside the call's own answer: the dialog takes it along.
-                    return _app.post([this, alive = std::weak_ptr<char>(_alive), fn, creds] {
-                        if (alive.expired())
-                            return;
-                        accept();
-                        if (fn)
-                            fn(creds);
-                    });
-                }
-                _app.post([this, alive = std::weak_ptr<char>(_alive), error] {
-                    if (alive.expired())
-                        return;
-                    _run.reset();
-                    setBusy(false);
-                    setStatus(
-                        error == "invalid_auth" ? std::string(tr("That token was rejected."))
-                                                : i18n::arg(tr("Couldn't sign in: %1"), error),
-                        true
-                    );
-                });
-            }
-        );
-    }
-
-    void setBusy(bool busy) {
-        _submit->setEnabled(!busy);
-        _token->setEnabled(!busy);
-    }
-
-    void setStatus(const std::string &msg, bool error) {
-        setStyledText(
-            _status,
-            msg,
-            pxFont(15, text::Weight::Regular, themed(error ? C::FormError : C::FormTextMuted))
-        );
-        _status->setVisible(!msg.empty());
-    }
-
-    std::unique_ptr<discord::Calls>                   _run; // the sign-in under way
-    plat::App                                        &_app;
-    net::Client                                      &_client;
-    prim::Fn<void(std::vector<discord::Credentials>)> _added;
-    TextField                                        *_token  = nullptr;
-    Label                                            *_status = nullptr;
-    Button                                           *_submit = nullptr;
-    std::shared_ptr<char>                             _alive  = std::make_shared<char>(0);
-};
 #endif
 
 } // namespace
@@ -561,18 +462,6 @@ Popup *showMattermostSignInDialog(
 ) {
     (void)ctx;
     auto  d   = std::make_unique<MattermostSignInDialog>(client, std::move(added));
-    auto *raw = d.get();
-    w.showPopup(std::move(d));
-    return raw;
-}
-
-Popup *showDiscordSignInDialog(
-    screens::Context                                 &ctx,
-    Window                                           &w,
-    net::Client                                      &client,
-    prim::Fn<void(std::vector<discord::Credentials>)> added
-) {
-    auto  d   = std::make_unique<DiscordSignInDialog>(ctx.app.platform(), client, std::move(added));
     auto *raw = d.get();
     w.showPopup(std::move(d));
     return raw;

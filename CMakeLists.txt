@@ -214,10 +214,10 @@ foreach(opt MSGA_SELF_UPDATE MSGA_INSTALL_LAUNCHER)
 endforeach()
 
 # The Multibackend build: the services beyond Slack and Claude Code
-# (Mattermost, Discord) compiled in. Off, the standard build carries none of their
+# (Mattermost) compiled in. Off, the standard build carries none of their
 # code; on, the release assets carry a "-multi" suffix (app/update), so each
 # build updates to its own kind.
-option(MSGA_MULTIBACKEND "Build the Multibackend variant (adds Mattermost and Discord)" OFF)
+option(MSGA_MULTIBACKEND "Build the Multibackend variant (adds Mattermost)" OFF)
 if(MSGA_MULTIBACKEND)
     target_compile_definitions(msga_flags INTERFACE MSGA_MULTIBACKEND)
 endif()

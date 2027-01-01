@@ -105,9 +105,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         self.handle_any('PUT')
 
-    def do_PATCH(self):
-        self.handle_any('PATCH')
-
     def do_DELETE(self):
         self.handle_any('DELETE')
 

@@ -6,7 +6,6 @@
 
 #include "app/slack/credentials.h"
 #ifdef MSGA_MULTIBACKEND
-#include "app/discord/api.h"
 #include "app/mattermost/api.h"
 #endif
 #include "screens/common/context.h"
@@ -42,14 +41,6 @@ ui::Popup *showMattermostSignInDialog(
     ui::Window                                          &w,
     net::Client                                         &client,
     prim::Fn<void(std::vector<mattermost::Credentials>)> added
-);
-// Adding a Discord account by its token, with a word on what Discord thinks
-// of that. `added` gets its direct messages', then each server's credentials.
-ui::Popup *showDiscordSignInDialog(
-    screens::Context                                 &ctx,
-    ui::Window                                       &w,
-    net::Client                                      &client,
-    prim::Fn<void(std::vector<discord::Credentials>)> added
 );
 #endif
 

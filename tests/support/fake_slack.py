@@ -283,12 +283,8 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 fin, op, payload = fr
                 if op == 8:
-                    code = struct.unpack('!H', payload[:2])[0] if len(payload) >= 2 else 1000
-                    with lock:
-                        state['log'].append({'method': 'ws-close',
-                                             'form': {'conn': self.ws_id, 'code': code},
-                                             'auth': '', 'cookie': '', 'ctype': '', 'len': 0})
-                    self.ws_close(code)
+                    self.ws_close(struct.unpack('!H', payload[:2])[0] if len(payload) >= 2
+                                  else 1000)
                     break
                 if op == 9:
                     with lock:
