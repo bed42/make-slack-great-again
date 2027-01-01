@@ -31,10 +31,10 @@
 
 namespace discord {
 
-inline constexpr const char *kService    = "discord";
-inline constexpr const char *kServer     = "https://discord.com";
-inline constexpr const char *kCdn        = "https://cdn.discordapp.com";
-inline constexpr const char *kClientName = "msga"; // what the gateway is told
+inline constexpr const char *kService   = "discord";
+inline constexpr const char *kServer    = "https://discord.com";
+inline constexpr const char *kCdn       = "https://cdn.discordapp.com";
+inline constexpr const char *kUserAgent = "msga";
 
 struct Credentials {
     std::string token;

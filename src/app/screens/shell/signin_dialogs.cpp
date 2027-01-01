@@ -455,7 +455,7 @@ public:
     DiscordSignInDialog(
         plat::App &app, net::Client &client, prim::Fn<void(std::vector<discord::Credentials>)> added
     )
-        : Dialog(tr("Add Discord account"), 560, Scroll::Enabled), _app(app), _client(client),
+        : Dialog(tr("Add Discord account"), 560), _app(app), _client(client),
           _added(std::move(added)) {
         View *c = content();
         c->style().spacing(12);
@@ -470,20 +470,6 @@ public:
             tr("Your direct messages and each of your servers are added as workspaces. msga keeps "
                "the token on this computer and sends it only to Discord. It gives full access to "
                "your account: never share it."),
-            pxFont(15, text::Weight::Regular, color(C::FormText))
-        );
-        styledLabel(
-            c, tr("How to get your token"), pxFont(15, text::Weight::Bold, color(C::FormText))
-        );
-        styledLabel(
-            c,
-            tr("1. Sign in at discord.com in a browser, and open its developer tools (in Safari, "
-               "first turn on \"Show features for web developers\" under Settings, Advanced).\n"
-               "2. In the Network tab, type \"api\" in the filter, then open any channel in "
-               "Discord.\n"
-               "3. Select a request in the list, such as \"messages\", and look for "
-               "\"Authorization\" under its request headers.\n"
-               "4. Copy that value and paste it here."),
             pxFont(15, text::Weight::Regular, color(C::FormText))
         );
         _token = c->add<TextField>(std::string(), TextField::Size::Small);

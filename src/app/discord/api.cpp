@@ -114,6 +114,7 @@ void Calls::start(std::shared_ptr<Op> op) {
     req.method = op->method;
     req.url    = str::concat({_server, "/api/v9", op->path});
     req.headers.push_back({"Authorization", _token});
+    req.headers.push_back({"User-Agent", kUserAgent});
     if (!op->contentType.empty())
         req.headers.push_back({"Content-Type", op->contentType});
     if (op->sent) { // files, held once: a rate-limited upload fails instead of waiting

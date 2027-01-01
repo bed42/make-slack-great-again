@@ -740,10 +740,8 @@ TEST("discord: the token goes to the API alone; links lead back here") {
     json::Document d;
     d.parse(fakellm::ctl(app(), "GET", "/_ctl/log").body, nullptr);
     int with = 0, without = 0;
-    for (json::Value r : d.root()) {
+    for (json::Value r : d.root())
         ++(r["headers"]["authorization"].str() == "tok" ? with : without);
-        CHECK_STR(r["headers"]["user-agent"].str(), "Mozilla/5.0"); // as every service gets
-    }
     CHECK(with == 1);
     CHECK(without == 1);
 

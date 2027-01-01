@@ -4895,22 +4895,6 @@ msgid "Your direct messages and each of your servers are added as workspaces. ms
 msgstr "ダイレクトメッセージと各サーバーがワークスペースとして追加されます。msgaはトークンをこのコンピューターに保存し、Discordにのみ送信します。トークンがあればアカウントを完全に操作できるため、決して共有しないでください。"
 
 #: src/app/screens/shell/signin_dialogs.cpp
-msgid "How to get your token"
-msgstr "トークンの取得方法"
-
-#: src/app/screens/shell/signin_dialogs.cpp
-msgid ""
-"1. Sign in at discord.com in a browser, and open its developer tools (in Safari, first turn on \"Show features for web developers\" under Settings, Advanced).\n"
-"2. In the Network tab, type \"api\" in the filter, then open any channel in Discord.\n"
-"3. Select a request in the list, such as \"messages\", and look for \"Authorization\" under its request headers.\n"
-"4. Copy that value and paste it here."
-msgstr ""
-"1. ブラウザーでdiscord.comにサインインし、開発者ツールを開きます（Safariでは、先に「設定」の「詳細」で「Webデベロッパ用の機能を表示」をオンにします）。\n"
-"2. 「ネットワーク」タブのフィルターに「api」と入力し、Discordで任意のチャンネルを開きます。\n"
-"3. 一覧から「messages」などのリクエストを選び、リクエストヘッダーの「Authorization」を探します。\n"
-"4. その値をコピーして、ここに貼り付けます。"
-
-#: src/app/screens/shell/signin_dialogs.cpp
 msgid "Paste your account's token."
 msgstr "アカウントのトークンを貼り付けてください。"
 
