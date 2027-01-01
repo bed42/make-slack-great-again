@@ -884,9 +884,7 @@ TEST("discord gateway: identifies as msga, beats, resumes, signs in anew, stops 
     REQUIRE(pumpUntil([&] { return said(1).size() >= 1; }));
     CHECK_STR(said(1)[0], "4");
     REQUIRE(pumpUntil([&] { return sockets() == 2; }));
-    CHECK(
-        pumpUntil([&] { return closedWith() == 4000; }, 2000)
-    ); // 1000 would end what is to be resumed
+    CHECK(closedWith() == 4000); // 1000 would end what is to be resumed
     push(R"({"op":10,"d":{"heartbeat_interval":60000}})");
     REQUIRE(pumpUntil([&] { return said(6).size() == 1; }));
     CHECK(said(6)[0].find(R"("session_id":"s1")") != std::string::npos);
